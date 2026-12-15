@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 
 import { interpretContestGrid } from '../contest/contestParser';
 import type { ContestGrid } from '../contest/contestTypes';
+import { DEFAULT_DESIGN_SETTINGS, type DesignSettings } from '../design/designSettings';
 import { DEFAULT_VOTING_ORDER_OPTIONS, orderContest, type VotingOrderOptions } from '../contest/votingOrder';
 import { WizardContext, type WizardContextValue } from './wizardContext';
 
@@ -19,6 +20,7 @@ export function WizardProvider({ children }: { children: ReactNode }) {
   const [grid, setGrid] = useState<ContestGrid | null>(null);
   const [hasCountColumn, setHasCountColumnState] = useState(false);
   const [votingOrder, setVotingOrder] = useState<VotingOrderOptions>(DEFAULT_VOTING_ORDER_OPTIONS);
+  const [design, setDesign] = useState<DesignSettings>(DEFAULT_DESIGN_SETTINGS);
 
   const contest = useMemo(() => {
     if (grid === null) {
@@ -65,6 +67,10 @@ export function WizardProvider({ children }: { children: ReactNode }) {
     setVotingOrder((current) => ({ ...current, ...changes }));
   }, []);
 
+  const updateDesign = useCallback((changes: Partial<DesignSettings>) => {
+    setDesign((current) => ({ ...current, ...changes }));
+  }, []);
+
   const rerollShuffle = useCallback(() => {
     setVotingOrder((current) => ({ ...current, seed: Math.floor(Math.random() * 0x7fffffff) }));
   }, []);
@@ -74,10 +80,12 @@ export function WizardProvider({ children }: { children: ReactNode }) {
       clearContest,
       contest,
       contestFile,
+      design,
       hasCountColumn,
       rerollShuffle,
       setHasCountColumn,
       setLoadedContest,
+      updateDesign,
       updateVotingOrder,
       votingOrder,
     }),
@@ -85,10 +93,12 @@ export function WizardProvider({ children }: { children: ReactNode }) {
       clearContest,
       contest,
       contestFile,
+      design,
       hasCountColumn,
       rerollShuffle,
       setHasCountColumn,
       setLoadedContest,
+      updateDesign,
       updateVotingOrder,
       votingOrder,
     ],

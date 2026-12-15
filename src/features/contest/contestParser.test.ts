@@ -17,7 +17,7 @@ async function readWorkbookFixture(filePath: string): Promise<ArrayBuffer> {
 
 describe('parseContestWorkbook', () => {
   it('parses the bundled Melbourne 1988 workbook', async () => {
-    const workbookBuffer = await readWorkbookFixture(resolve(process.cwd(), '../melbourne/resources/1988.xlsx'));
+    const workbookBuffer = await readWorkbookFixture(resolve(process.cwd(), 'public/1988.xlsx'));
     const result = await parseContestWorkbook(workbookBuffer, false);
 
     expect(result.ok).toBe(true);

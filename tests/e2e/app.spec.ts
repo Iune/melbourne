@@ -32,7 +32,7 @@ test('loads the scaffolded app shell', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '#help');
   await expect(page.getByRole('link', { name: 'Flags' })).toHaveAttribute('href', '#flags');
   await expect(page.getByRole('heading', { name: 'Generate Scoreboards' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Switch to light mode' })).toBeVisible();
 });
 
 test('shows the bundled flags view from the navbar', async ({ page }) => {
@@ -53,19 +53,20 @@ test('shows the help view from the navbar', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'Help' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Input File Format' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Running the Program' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Generating Scoreboards' })).toBeVisible();
 });
 
 test('toggles the color scheme from the header control', async ({ page }) => {
   await page.goto('/');
 
+  // The app defaults to dark mode, so the toggle initially offers to switch to light mode.
   const colorSchemeToggle = page.getByRole('button', {
-    name: 'Switch to dark mode',
+    name: 'Switch to light mode',
   });
 
   await colorSchemeToggle.click();
 
-  await expect(page.getByRole('button', { name: 'Switch to light mode' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
 });
 
 test('enables generation after required fields are provided', async ({ page }) => {

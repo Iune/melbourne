@@ -1,19 +1,34 @@
 import { createContext, useContext } from 'react';
 
-import type { ContestData } from '../contest/contestTypes';
+import type { ContestData, ContestGrid } from '../contest/contestTypes';
+import type { VotingOrderOptions } from '../contest/votingOrder';
 
 /**
  * Represents the state shared by every step of the wizard.
  */
 export interface WizardContextValue {
-  /** The parsed contest, or `null` until a spreadsheet has loaded successfully. */
+  /** The parsed contest with its voters in the chosen reading order, or `null` until a spreadsheet has loaded. */
   contest: ContestData | null;
   /** The spreadsheet the user picked, kept so later steps can read it again. */
   contestFile: File | null;
+  /** Whether the sheet is interpreted as having the optional Count column. */
+  hasCountColumn: boolean;
+  /** The chosen voting order settings. */
+  votingOrder: VotingOrderOptions;
   /** Forgets the loaded spreadsheet so the user can start over. */
   clearContest: () => void;
-  /** Stores a freshly parsed spreadsheet as the wizard's contest. */
-  setLoadedContest: (file: File, contest: ContestData) => void;
+  /** Picks a new shuffle seed so the shuffled order is re-rolled. */
+  rerollShuffle: () => void;
+  /**
+   * Overrides the Count column guess.
+   *
+   * @returns An error message when the sheet cannot be read that way (the setting is then left unchanged), otherwise `null`.
+   */
+  setHasCountColumn: (value: boolean) => string | null;
+  /** Stores a freshly read spreadsheet as the wizard's contest and resets the voting order. */
+  setLoadedContest: (file: File, grid: ContestGrid, hasCountColumn: boolean) => void;
+  /** Changes some of the voting order settings. */
+  updateVotingOrder: (changes: Partial<VotingOrderOptions>) => void;
 }
 
 export const WizardContext = createContext<WizardContextValue | null>(null);

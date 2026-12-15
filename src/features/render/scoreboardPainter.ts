@@ -1,6 +1,7 @@
 import type { Canvas, TypefaceFontProvider } from 'canvaskit-wasm';
 
 import type { GenerationAssets } from '../assets/generationAssets';
+import type { FlagImageCache } from './flagImageCache';
 import { drawFlag } from './scoreboardFlags';
 import {
   drawFilledRectangle,
@@ -23,12 +24,14 @@ export class ScoreboardPainter {
    * render.
    * @param generationAssets The in-memory asset bundle for the current export run, including any
    * uploaded flags or fonts that downstream helpers may need.
+   * @param flagImageCache The cache of resized flag images shared by every scoreboard in the current export run.
    */
   constructor(
     private readonly CanvasKit: CanvasKitModule,
     private readonly canvas: Canvas,
     private readonly fontProvider: TypefaceFontProvider,
     private readonly generationAssets: GenerationAssets,
+    private readonly flagImageCache: FlagImageCache,
   ) {}
 
   /**
@@ -129,6 +132,7 @@ export class ScoreboardPainter {
       this.canvas,
       entryFlagReference,
       this.generationAssets,
+      this.flagImageCache,
       xOffset,
       yOffset,
       scalingRatio,

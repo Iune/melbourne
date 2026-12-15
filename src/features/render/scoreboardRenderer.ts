@@ -3,6 +3,7 @@ import canvasKitWasmUrl from 'canvaskit-wasm/bin/full/canvaskit.wasm?url';
 
 import type { GenerationAssets } from '../assets/generationAssets';
 import { getResultsAfterVoter, parseVoteValue, type RankedContestData } from '../contest/contestResults';
+import { FlagImageCache } from './flagImageCache';
 import { resolveRenderFonts, type ResolvedRenderFonts } from './scoreboardFonts';
 import { ScoreboardPainter } from './scoreboardPainter';
 import {
@@ -202,6 +203,9 @@ async function drawScoreboardEntries(
  * @param voterIndex The zero-based voter index identifying which reveal state should be rendered.
  * @param generationAssets The in-memory asset bundle for the current export run, including any
  * uploaded custom fonts or flags.
+ * @param flagImageCache The cache of resized flag images shared across the scoreboards of one export run. Pass the
+ * same cache for every voter so each flag is only decoded and resized once; the caller must dispose it when the run
+ * ends. When omitted, a private cache is used for this single render and disposed before returning.
  * @returns The encoded PNG bytes for the rendered scoreboard image.
  */
 export async function renderScoreboardPng(
@@ -209,6 +213,36 @@ export async function renderScoreboardPng(
   config: ScoreboardRenderConfig,
   voterIndex: number,
   generationAssets: GenerationAssets,
+  flagImageCache?: FlagImageCache,
+): Promise<Uint8Array> {
+  const flagCache = flagImageCache ?? new FlagImageCache();
+
+  try {
+    return await renderScoreboardPngWithCache(contest, config, voterIndex, generationAssets, flagCache);
+  } finally {
+    // Only dispose a cache this call created; a caller-provided cache outlives the single render.
+    if (flagImageCache === undefined) {
+      await flagCache.dispose();
+    }
+  }
+}
+
+/**
+ * Renders one scoreboard PNG using a caller-provided flag image cache.
+ *
+ * @param contest The fully ranked contest data to render.
+ * @param config The render configuration controlling title text, colors, and flag display.
+ * @param voterIndex The zero-based voter index identifying which reveal state should be rendered.
+ * @param generationAssets The in-memory asset bundle for the current export run.
+ * @param flagImageCache The cache that stores resized flags; its lifetime is managed by the caller.
+ * @returns The encoded PNG bytes for the rendered scoreboard image.
+ */
+async function renderScoreboardPngWithCache(
+  contest: RankedContestData,
+  config: ScoreboardRenderConfig,
+  voterIndex: number,
+  generationAssets: GenerationAssets,
+  flagImageCache: FlagImageCache,
 ): Promise<Uint8Array> {
   const [CanvasKit, renderFonts] = await Promise.all([loadCanvasKit(), resolveRenderFonts(generationAssets)]);
   const fontProvider = CanvasKit.TypefaceFontProvider.Make();
@@ -236,7 +270,7 @@ export async function renderScoreboardPng(
   }
 
   const canvas = surface.getCanvas();
-  const painter = new ScoreboardPainter(CanvasKit, canvas, fontProvider, generationAssets);
+  const painter = new ScoreboardPainter(CanvasKit, canvas, fontProvider, generationAssets, flagImageCache);
 
   // Fill in scoreboard background color
   canvas.clear(colors.background);

@@ -6,6 +6,7 @@ import { WizardStepper } from '@/components/wizard-stepper';
 import { WizardProvider } from '@/features/wizard/WizardProvider';
 import { useWizard } from '@/features/wizard/wizardContext';
 import { getStepIndexForPath } from '@/features/wizard/wizardSteps';
+import { DesignStep } from '@/pages/design-step';
 import { PlaceholderPage } from '@/pages/placeholder-page';
 import { ReviewStep } from '@/pages/review-step';
 import { UploadStep } from '@/pages/upload-step';
@@ -59,12 +60,7 @@ export function App() {
             <Route
               element={
                 <RequireContest>
-                  <PlaceholderPage
-                    backTo="/review"
-                    description="Pick the title, colors, flags and fonts, with a live preview."
-                    nextTo="/generate"
-                    title="Design Your Scoreboard"
-                  />
+                  <DesignStep />
                 </RequireContest>
               }
               path="/design"

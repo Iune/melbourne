@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 
 import type { ContestData, ContestGrid } from '../contest/contestTypes';
 import type { VotingOrderOptions } from '../contest/votingOrder';
+import type { DesignSettings } from '../design/designSettings';
 
 /**
  * Represents the state shared by every step of the wizard.
@@ -13,6 +14,8 @@ export interface WizardContextValue {
   contestFile: File | null;
   /** Whether the sheet is interpreted as having the optional Count column. */
   hasCountColumn: boolean;
+  /** The choices made on the Design step. */
+  design: DesignSettings;
   /** The chosen voting order settings. */
   votingOrder: VotingOrderOptions;
   /** Forgets the loaded spreadsheet so the user can start over. */
@@ -27,6 +30,8 @@ export interface WizardContextValue {
   setHasCountColumn: (value: boolean) => string | null;
   /** Stores a freshly read spreadsheet as the wizard's contest and resets the voting order. */
   setLoadedContest: (file: File, grid: ContestGrid, hasCountColumn: boolean) => void;
+  /** Changes some of the Design step settings. */
+  updateDesign: (changes: Partial<DesignSettings>) => void;
   /** Changes some of the voting order settings. */
   updateVotingOrder: (changes: Partial<VotingOrderOptions>) => void;
 }

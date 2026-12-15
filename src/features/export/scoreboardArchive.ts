@@ -4,6 +4,7 @@ import type { GenerationAssets } from '../assets/generationAssets';
 import { buildRankedContest } from '../contest/contestResults';
 import type { ContestData } from '../contest/contestTypes';
 import { createScoreboardFileName, createZipFileName } from './fileNames';
+import { FlagImageCache } from '../render/flagImageCache';
 import { renderScoreboardPng, type ScoreboardRenderConfig } from '../render/scoreboardRenderer';
 
 /**
@@ -55,19 +56,31 @@ export async function buildScoreboardArchive(
   const zip = new JSZip();
   const totalVoters = contest.voterNames.length;
   const rankedContest = buildRankedContest(contest);
+  // Every scoreboard in the run draws the same flags, so they are decoded and resized once and shared.
+  const flagImageCache = new FlagImageCache();
 
-  for (let voterIndex = 0; voterIndex < totalVoters; voterIndex += 1) {
-    if (callbacks.isCancelled()) {
-      throw new Error('Generation was cancelled.');
+  try {
+    for (let voterIndex = 0; voterIndex < totalVoters; voterIndex += 1) {
+      if (callbacks.isCancelled()) {
+        throw new Error('Generation was cancelled.');
+      }
+
+      const renderedImageBytes = await renderScoreboardPng(
+        rankedContest,
+        renderConfig,
+        voterIndex,
+        generationAssets,
+        flagImageCache,
+      );
+      const fileName = createScoreboardFileName(contest.voterNames[voterIndex] ?? '', voterIndex, totalVoters);
+
+      zip.file(fileName, renderedImageBytes);
+      callbacks.onProgress?.(voterIndex + 1, totalVoters);
+
+      await waitForNextTask();
     }
-
-    const renderedImageBytes = await renderScoreboardPng(rankedContest, renderConfig, voterIndex, generationAssets);
-    const fileName = createScoreboardFileName(contest.voterNames[voterIndex] ?? '', voterIndex, totalVoters);
-
-    zip.file(fileName, renderedImageBytes);
-    callbacks.onProgress?.(voterIndex + 1, totalVoters);
-
-    await waitForNextTask();
+  } finally {
+    await flagImageCache.dispose();
   }
 
   if (callbacks.isCancelled()) {

@@ -3,6 +3,7 @@ import type { Canvas } from 'canvaskit-wasm';
 
 import type { GenerationAssets } from '../assets/generationAssets';
 import { getBundledFlagAssetUrl, normalizeFlagReference } from '../flags/flagAssets';
+import type { FlagImageCache, ResizedFlagImage } from './flagImageCache';
 import { drawStrokedRectangle, type CanvasKitModule } from './scoreboardUtilities';
 
 const FLAG_WIDTH = 20;
@@ -157,7 +158,47 @@ async function resizeFlagImage(
 }
 
 /**
+ * Decodes a flag and resizes it to the exact pixel size of its scoreboard slot.
+ *
+ * @param CanvasKit The initialized CanvasKit module used for image decoding and resizing.
+ * @param flagReference The normalized logical flag reference, such as `World/is.png` or `Custom/A.png`.
+ * @param generationAssets The in-memory asset bundle for the current export run, including any uploaded custom
+ * flags.
+ * @param scalingRatio The global scoreboard scaling ratio used to convert the flag width constant into pixels.
+ * @returns The resized flag image together with its final pixel dimensions. The caller owns the returned image.
+ */
+async function createResizedFlag(
+  CanvasKit: CanvasKitModule,
+  flagReference: string,
+  generationAssets: GenerationAssets,
+  scalingRatio: number,
+): Promise<ResizedFlagImage> {
+  const imageBytes = await loadResolvedFlagBytes(flagReference, generationAssets);
+  const image = CanvasKit.MakeImageFromEncoded(imageBytes);
+
+  if (image === null) {
+    throw new Error(`Unable to decode bundled flag image: ${flagReference}`);
+  }
+
+  try {
+    const targetWidth = FLAG_WIDTH * scalingRatio;
+    const aspectRatio = image.height() / image.width();
+    const targetHeight = targetWidth * aspectRatio;
+    const resizedWidth = Math.max(1, Math.round(targetWidth));
+    const resizedHeight = Math.max(1, Math.round(targetHeight));
+    const resizedImage = await resizeFlagImage(CanvasKit, image, resizedWidth, resizedHeight);
+
+    return { height: resizedHeight, image: resizedImage, width: resizedWidth };
+  } finally {
+    image.delete();
+  }
+}
+
+/**
  * Draws a single bundled or uploaded flag into an entry row.
+ *
+ * The decoded and resized flag is looked up in the run-wide cache, so each distinct flag is only decoded and resized
+ * once no matter how many rows or scoreboards it appears on.
  *
  * @param CanvasKit The initialized CanvasKit module used for image decoding, resizing, and
  * painting.
@@ -166,6 +207,8 @@ async function resizeFlagImage(
  * `World/is.png` or `Custom/A.png`.
  * @param generationAssets The in-memory asset bundle for the current export run, including any
  * uploaded custom flags.
+ * @param flagImageCache The cache shared by every scoreboard in the current export run. It owns the cached images, so
+ * they must not be deleted here.
  * @param xOffset The horizontal offset for the current scoreboard column, already scaled for the
  * left or right half of the layout.
  * @param yOffset The zero-based row offset within the current column.
@@ -179,39 +222,34 @@ export async function drawFlag(
   canvas: Canvas,
   entryFlagReference: string,
   generationAssets: GenerationAssets,
+  flagImageCache: FlagImageCache,
   xOffset: number,
   yOffset: number,
   scalingRatio: number,
   drawBorder: boolean,
   borderColor: Float32Array,
 ): Promise<void> {
-  const imageBytes = await loadResolvedFlagBytes(entryFlagReference, generationAssets);
-  const image = CanvasKit.MakeImageFromEncoded(imageBytes);
+  const normalizedReference = normalizeFlagReference(entryFlagReference);
 
-  if (image === null) {
-    throw new Error(`Unable to decode bundled flag image: ${entryFlagReference}`);
+  if (normalizedReference === null) {
+    throw new Error(`Invalid bundled flag reference: ${entryFlagReference}`);
   }
 
-  const targetWidth = FLAG_WIDTH * scalingRatio;
-  const aspectRatio = image.height() / image.width();
-  const targetHeight = targetWidth * aspectRatio;
-  const resizedWidth = Math.max(1, Math.round(targetWidth));
-  const resizedHeight = Math.max(1, Math.round(targetHeight));
-  const resizedImage = await resizeFlagImage(CanvasKit, image, resizedWidth, resizedHeight);
+  const flag = await flagImageCache.getOrCreate(`${String(scalingRatio)}:${normalizedReference}`, () => {
+    return createResizedFlag(CanvasKit, normalizedReference, generationAssets, scalingRatio);
+  });
   const paint = new CanvasKit.Paint();
 
   paint.setAntiAlias(true);
 
-  const left = Math.round(FLAG_CENTER_X * scalingRatio - resizedWidth / 2 + xOffset);
-  const top = Math.round(FLAG_CENTER_Y * scalingRatio - resizedHeight / 2 + FLAG_ROW_HEIGHT * scalingRatio * yOffset);
+  const left = Math.round(FLAG_CENTER_X * scalingRatio - flag.width / 2 + xOffset);
+  const top = Math.round(FLAG_CENTER_Y * scalingRatio - flag.height / 2 + FLAG_ROW_HEIGHT * scalingRatio * yOffset);
 
-  canvas.drawImage(resizedImage, left, top, paint);
+  canvas.drawImage(flag.image, left, top, paint);
 
   if (drawBorder) {
-    drawStrokedRectangle(CanvasKit, canvas, left, top, resizedWidth, resizedHeight, borderColor, 1);
+    drawStrokedRectangle(CanvasKit, canvas, left, top, flag.width, flag.height, borderColor, 1);
   }
 
-  resizedImage.delete();
   paint.delete();
-  image.delete();
 }

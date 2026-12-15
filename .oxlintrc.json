@@ -11,7 +11,12 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
     "typescript/ban-ts-comment": "error",
     "typescript/no-array-constructor": "error",
     "typescript/no-empty-object-type": "error",
@@ -22,5 +27,12 @@
     "typescript/no-unnecessary-type-constraint": "error",
     "typescript/no-unsafe-function-type": "error"
   },
-  "ignorePatterns": ["dist", "coverage", "playwright-report", "test-results"]
+  "ignorePatterns": [
+    "dist",
+    "coverage",
+    "playwright-report",
+    "test-results",
+    "src/components/ui/**",
+    "src/components/visually-hidden-input.tsx"
+  ]
 }

@@ -63,6 +63,7 @@ This document defines developer-facing guidelines for implementing and maintaini
 - Use the TypeScript compiler for type checking.
 - Use Oxlint for linting (configured in `.oxlintrc.json`).
 - Use Oxfmt for formatting (configured in `.oxfmtrc.json`).
+- Components under `src/components/ui/` (and `src/components/visually-hidden-input.tsx`) are vendored from shadcn and Dice UI. They are excluded from linting and formatting so they stay diffable against the registry; do not hand-edit them beyond theming.
 
 ### Typical local commands
 

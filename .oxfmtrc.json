@@ -14,6 +14,8 @@
     "pnpm-lock.yaml",
     "Melbourne/",
     "python/",
-    "resources/"
+    "resources/",
+    "src/components/ui/**",
+    "src/components/visually-hidden-input.tsx"
   ]
 }

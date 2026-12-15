@@ -7,6 +7,7 @@ import { WizardProvider } from '@/features/wizard/WizardProvider';
 import { useWizard } from '@/features/wizard/wizardContext';
 import { getStepIndexForPath } from '@/features/wizard/wizardSteps';
 import { PlaceholderPage } from '@/pages/placeholder-page';
+import { ReviewStep } from '@/pages/review-step';
 import { UploadStep } from '@/pages/upload-step';
 
 /**
@@ -29,7 +30,7 @@ function WizardChrome() {
   const { pathname } = useLocation();
 
   return getStepIndexForPath(pathname) === -1 ? null : (
-    <div className="mb-8">
+    <div className="mb-6">
       <WizardStepper />
     </div>
   );
@@ -43,19 +44,14 @@ export function App() {
     <WizardProvider>
       <div className="flex min-h-dvh flex-col">
         <AppHeader />
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:py-12">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-8">
           <WizardChrome />
           <Routes>
             <Route element={<UploadStep />} path="/" />
             <Route
               element={
                 <RequireContest>
-                  <PlaceholderPage
-                    backTo="/"
-                    description="Check the parsed results and choose the voting order."
-                    nextTo="/design"
-                    title="Review Results"
-                  />
+                  <ReviewStep />
                 </RequireContest>
               }
               path="/review"

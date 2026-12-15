@@ -37,7 +37,7 @@ export function UploadStep() {
       const result = await loadContestFile(files);
 
       if (result.ok) {
-        setLoadedContest(result.file, result.contest);
+        setLoadedContest(result.file, result.grid, result.hasCountColumn);
         void navigate('/review');
       } else {
         setErrors(result.errors);

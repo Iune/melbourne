@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { createTooFewColumnsWorkbookBuffer, createValidContestWorkbookBuffer } from '../../src/test/workbookBuilders';
+import { createGrid } from '../../src/test/contestFixtures';
+import {
+  createTooFewColumnsWorkbookBuffer,
+  createValidContestWorkbookBuffer,
+  createWorkbookBufferFromGrid,
+} from '../../src/test/workbookBuilders';
 
 const XLSX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -119,4 +124,49 @@ test('lets the user move back to the upload step and replace the loaded file', a
   await page.getByRole('button', { name: 'Replace File' }).click();
 
   await expect(page.getByRole('button', { name: /drag and drop/i })).toBeVisible();
+});
+
+test('shows the review step with results, votes and voting order options', async ({ page }) => {
+  await page.goto('/');
+  await pickContestWorkbook(page, await createValidContestWorkbookBuffer());
+
+  await expect(page.getByText(/Entries are ranked by their final points/)).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Voter A' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'File Order' })).toBeChecked();
+
+  await expect(page.getByRole('checkbox', { name: 'Settle the Winner Before the Last Voter' })).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Suspense' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Settle the Winner Before the Last Voter' })).toBeVisible();
+});
+
+test('lets the user override the guessed Count column on the review step', async ({ page }) => {
+  await page.goto('/');
+  await pickContestWorkbook(page, await createValidContestWorkbookBuffer({ hasCountColumn: true }));
+
+  const checkbox = page.getByRole('checkbox', { name: 'Spreadsheet Has a Count Column' });
+
+  await expect(checkbox).toBeChecked();
+  await expect(page.getByText('2 entries · 2 voters')).toBeVisible();
+
+  await checkbox.click();
+
+  await expect(page.getByText('2 entries · 3 voters')).toBeVisible();
+});
+
+test('moves a disqualifying voter to the front of the voting order', async ({ page }) => {
+  const grid = createGrid(
+    'V1',
+    [
+      ['5', '', '', '2'],
+      ['3', '8', 'dq', ''],
+      ['', '1', '4', '6'],
+    ],
+    ['V2', 'V3', 'V4'],
+  );
+
+  await page.goto('/');
+  await pickContestWorkbook(page, await createWorkbookBufferFromGrid(grid));
+  await page.getByRole('radio', { name: 'At the Front' }).click();
+
+  await expect(page.getByRole('columnheader').nth(2)).toHaveText('V3');
 });

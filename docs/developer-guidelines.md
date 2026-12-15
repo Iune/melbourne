@@ -61,16 +61,16 @@ This document defines developer-facing guidelines for implementing and maintaini
 
 - Use `pnpm` for package management.
 - Use the TypeScript compiler for type checking.
-- Use ESLint with `typescript-eslint` for linting.
-- Use Prettier for formatting.
+- Use Oxlint for linting (configured in `.oxlintrc.json`).
+- Use Oxfmt for formatting (configured in `.oxfmtrc.json`).
 
 ### Typical local commands
 
 - Install dependencies: `pnpm install`
 - Run type checking: `pnpm exec tsc --noEmit`
-- Run linting: `pnpm exec eslint .`
-- Check formatting: `pnpm exec prettier --check .`
-- Apply formatting: `pnpm exec prettier --write .`
+- Run linting: `pnpm lint`
+- Check formatting: `pnpm format:check`
+- Apply formatting: `pnpm format`
 
 ## Git Workflow
 

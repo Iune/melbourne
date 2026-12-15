@@ -1,5 +1,3 @@
-/* eslint-disable sort-keys */
-
 /**
  * Represents one manually maintained metadata row for a bundled flag asset.
  */

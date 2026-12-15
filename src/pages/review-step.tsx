@@ -12,6 +12,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { buildRankedContest, getResultsAfterVoter } from '@/features/contest/contestResults';
 import type { ContestData, ContestEntry } from '@/features/contest/contestTypes';
+import { getVoterLabel } from '@/features/contest/voterLabel';
 import {
   findDisqualifyingVoters,
   winnerLeadsAfter,
@@ -31,17 +32,6 @@ const DQ_PLACEMENTS: readonly { label: string; value: DqPlacement }[] = [
   { label: 'At the Front', value: 'front' },
   { label: 'At the End', value: 'end' },
 ];
-
-/**
- * Names a voter for display, falling back to their position when the header cell is blank.
- *
- * @param contest The contest the voter belongs to.
- * @param voterIndex The voter's zero-based position.
- * @returns The voter's header text or `Voter N`.
- */
-function getVoterLabel(contest: ContestData, voterIndex: number): string {
-  return contest.voterNames[voterIndex] || `Voter ${String(voterIndex + 1)}`;
-}
 
 /**
  * Identifies an entry on one line: the country in bold followed by the artist and song, so entries stay distinguishable

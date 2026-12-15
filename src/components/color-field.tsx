@@ -13,7 +13,6 @@ import {
   ColorPickerTrigger,
 } from '@/components/ui/color-picker';
 import { Label } from '@/components/ui/label';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface ColorFieldProps {
   /** The color a reset returns to. */
@@ -54,22 +53,17 @@ export function ColorField({ defaultValue, label, onChange, value }: ColorFieldP
             <ColorPickerInput withoutAlpha />
           </ColorPickerContent>
         </ColorPicker>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              aria-label={`Reset ${label}`}
-              disabled={isDefault}
-              onClick={() => {
-                onChange(defaultValue);
-              }}
-              size="icon"
-              variant="ghost"
-            >
-              <HugeiconsIcon aria-hidden icon={Undo02Icon} />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Reset to {defaultValue.toUpperCase()}</TooltipContent>
-        </Tooltip>
+        <Button
+          aria-label={`Reset ${label}`}
+          disabled={isDefault}
+          onClick={() => {
+            onChange(defaultValue);
+          }}
+          variant="outline"
+        >
+          <HugeiconsIcon aria-hidden icon={Undo02Icon} />
+          Reset
+        </Button>
       </div>
     </div>
   );

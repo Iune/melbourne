@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
+import { Link } from 'react-router';
 
 import { ColorField } from '@/components/color-field';
 import { FileField } from '@/components/file-field';
 import { StepFooter } from '@/components/step-footer';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { ScoreboardPreview } from '@/components/scoreboard-preview';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,6 +13,17 @@ import { Switch } from '@/components/ui/switch';
 import { DEFAULT_ACCENT_COLOR, DEFAULT_MAIN_COLOR } from '@/features/design/designSettings';
 import { validateFlagReferences } from '@/features/flags/flagValidation';
 import { useWizard } from '@/features/wizard/wizardContext';
+
+/**
+ * A short link to the Help page, appended to hints about custom flags and fonts.
+ */
+function HelpLink() {
+  return (
+    <Link className="underline underline-offset-4 hover:text-foreground" to="/help">
+      See Help for details.
+    </Link>
+  );
+}
 
 /**
  * Renders step 3 of the wizard: the contest title, colors, flags and fonts.
@@ -34,113 +47,137 @@ export function DesignStep() {
         <p className="text-sm text-muted-foreground">Pick the title, colors, flags and fonts.</p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Appearance</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="contest-title">Contest Title</Label>
-              <Input
-                id="contest-title"
-                onChange={(event) => {
-                  updateDesign({ title: event.target.value });
-                }}
-                placeholder="Shown at the top of each scoreboard"
-                value={design.title}
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <ColorField
-                defaultValue={DEFAULT_MAIN_COLOR}
-                label="Main Color"
-                onChange={(mainColor) => {
-                  updateDesign({ mainColor });
-                }}
-                value={design.mainColor}
-              />
-              <ColorField
-                defaultValue={DEFAULT_ACCENT_COLOR}
-                label="Accent Color"
-                onChange={(accentColor) => {
-                  updateDesign({ accentColor });
-                }}
-                value={design.accentColor}
-              />
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="flex flex-col gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Appearance</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="contest-title">Contest Title</Label>
+                <Input
+                  id="contest-title"
+                  onChange={(event) => {
+                    updateDesign({ title: event.target.value });
+                  }}
+                  placeholder="Shown at the top of each scoreboard"
+                  value={design.title}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <ColorField
+                  defaultValue={DEFAULT_MAIN_COLOR}
+                  label="Main Color"
+                  onChange={(mainColor) => {
+                    updateDesign({ mainColor });
+                  }}
+                  value={design.mainColor}
+                />
+                <ColorField
+                  defaultValue={DEFAULT_ACCENT_COLOR}
+                  label="Accent Color"
+                  onChange={(accentColor) => {
+                    updateDesign({ accentColor });
+                  }}
+                  value={design.accentColor}
+                />
+              </div>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Flags</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-4">
-              <Label htmlFor="include-flags">Include Flags</Label>
-              <Switch
-                checked={design.includeFlags}
-                id="include-flags"
-                onCheckedChange={(includeFlags) => {
-                  updateDesign({ includeFlags });
+          <Card>
+            <CardHeader>
+              <CardTitle>Flags</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div className="flex flex-col divide-y rounded-md border">
+                <div className="flex items-center justify-between gap-4 px-3 py-2">
+                  <Label htmlFor="include-flags">Include Flags</Label>
+                  <Switch
+                    checked={design.includeFlags}
+                    id="include-flags"
+                    onCheckedChange={(includeFlags) => {
+                      updateDesign({ includeFlags });
+                    }}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-4 px-3 py-2">
+                  <Label className={design.includeFlags ? undefined : 'opacity-50'} htmlFor="draw-flag-borders">
+                    Draw Flag Borders
+                  </Label>
+                  <Switch
+                    checked={design.drawFlagBorders}
+                    disabled={!design.includeFlags}
+                    id="draw-flag-borders"
+                    onCheckedChange={(drawFlagBorders) => {
+                      updateDesign({ drawFlagBorders });
+                    }}
+                  />
+                </div>
+              </div>
+              <FileField
+                accept=".png,.jpg"
+                description={
+                  <>
+                    PNG or JPG files, referenced as <code className="font-mono">Custom/filename</code> in your
+                    spreadsheet. <HelpLink />
+                  </>
+                }
+                files={design.customFlagFiles}
+                label="Custom Flag Files"
+                multiple
+                onChange={(customFlagFiles) => {
+                  updateDesign({ customFlagFiles });
                 }}
               />
-            </div>
-            <div className="flex items-center justify-between gap-4">
-              <Label htmlFor="draw-flag-borders">Draw Flag Borders</Label>
-              <Switch
-                checked={design.drawFlagBorders}
-                disabled={!design.includeFlags}
-                id="draw-flag-borders"
-                onCheckedChange={(drawFlagBorders) => {
-                  updateDesign({ drawFlagBorders });
-                }}
-              />
-            </div>
-            <FileField
-              accept=".png,.jpg"
-              description={
-                <>
-                  PNG or JPG files, referenced as <code className="font-mono">Custom/filename</code> in your
-                  spreadsheet.
-                </>
-              }
-              files={design.customFlagFiles}
-              label="Custom Flag Files"
-              multiple
-              onChange={(customFlagFiles) => {
-                updateDesign({ customFlagFiles });
-              }}
-            />
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        <Card className="md:col-span-2">
-          <CardHeader>
-            <CardTitle>Fonts</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <FileField
-              accept=".ttf,.otf"
-              description="Used for names and titles."
-              files={design.baseFontFile === null ? [] : [design.baseFontFile]}
-              label="Base Font"
-              onChange={(files) => {
-                updateDesign({ baseFontFile: files[0] ?? null });
-              }}
+          <Card>
+            <CardHeader>
+              <CardTitle>Fonts</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <FileField
+                accept=".ttf,.otf"
+                description={
+                  <>
+                    Used for names and titles. <HelpLink />
+                  </>
+                }
+                files={design.baseFontFile === null ? [] : [design.baseFontFile]}
+                label="Base Font"
+                onChange={(files) => {
+                  updateDesign({ baseFontFile: files[0] ?? null });
+                }}
+              />
+              <FileField
+                accept=".ttf,.otf"
+                description={
+                  <>
+                    Used for the points. <HelpLink />
+                  </>
+                }
+                files={design.pointsFontFile === null ? [] : [design.pointsFontFile]}
+                label="Points Font"
+                onChange={(files) => {
+                  updateDesign({ pointsFontFile: files[0] ?? null });
+                }}
+              />
+            </CardContent>
+          </Card>
+        </div>
+
+        {contest === null ? null : (
+          <div className="lg:sticky lg:top-6">
+            <ScoreboardPreview
+              blockedReason={flagErrors.length > 0 ? 'Fix the flag problems below to see the preview.' : null}
+              contest={contest}
+              design={design}
             />
-            <FileField
-              accept=".ttf,.otf"
-              description="Used for the points."
-              files={design.pointsFontFile === null ? [] : [design.pointsFontFile]}
-              label="Points Font"
-              onChange={(files) => {
-                updateDesign({ pointsFontFile: files[0] ?? null });
-              }}
-            />
-          </CardContent>
-        </Card>
+          </div>
+        )}
       </div>
 
       {flagErrors.length > 0 ? (

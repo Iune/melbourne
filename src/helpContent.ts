@@ -51,14 +51,14 @@ function link(label: string, href: string): HelpTextFragment {
 }
 
 /**
- * Stores the ported Help content for the in-app Help view.
+ * Stores the content of the Help page, in reading order.
  */
 export const HELP_SECTIONS: HelpSection[] = [
   {
     title: 'Input File Format',
     titleLevel: 2,
     body: [
-      [text('Melbourne expects an Excel spreadsheet with a specific structure.')],
+      [text('Melbourne reads an Excel spreadsheet (.xlsx) with a specific structure.')],
       [
         text('The first row is the header row and is '),
         bold('required'),
@@ -88,7 +88,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       [
         bold('Count'),
         text(
-          ': Helper column for the number of voters who voted for each entry. This is an optional column that can be omitted. If present, make sure to enable off the "Contest file contains ‘Count’ column" option.',
+          ': Helper column for the number of voters who voted for each entry. This column is optional. Melbourne guesses whether your sheet has one, and you can correct the guess on the Review step.',
         ),
       ],
       [
@@ -104,24 +104,24 @@ export const HELP_SECTIONS: HelpSection[] = [
     titleLevel: 3,
     items: [
       [
-        text('If you need to disqualify an entry, use '),
+        text('To disqualify an entry, write '),
         code('DQ'),
         text(
-          ' in the relevant voter cell. The disqualified entry is then sorted after non-disqualified entries for that scoreboard and the remaining scoreboards.',
+          ' in the relevant voter cell. The disqualified entry is then sorted after the other entries from that voter onwards. If any voter disqualifies an entry, the Review step lets you choose where that voter appears in the voting order.',
         ),
       ],
-      [text('Even helper columns that are not actively read or populated must still be present in the sheet.')],
+      [text('Even helper columns that are not read must still be present in the sheet.')],
       [
         text(
           'Avoid leaving extra content in rows after the final entry, since that can be misread as another contest entry.',
         ),
       ],
-      [text('You can view a sample contest file here: '), link('1988.xlsx', '/1988.xlsx'), text('.')],
+      [text('You can view a sample contest file here: '), link('1988.xlsx', '1988.xlsx'), text('.')],
     ],
   },
   {
     title: 'Flags',
-    titleLevel: 3,
+    titleLevel: 2,
     body: [
       [
         text('Melbourne includes three bundled flag sets: '),
@@ -130,13 +130,13 @@ export const HELP_SECTIONS: HelpSection[] = [
         code('World'),
         text(', and '),
         code('Rect'),
-        text('. Use the format '),
+        text('. Reference a flag in the contest file as '),
         code('<flag set>/<flag file name>'),
         text(', such as '),
         code('ISC/Kaledonii.png'),
         text(' or '),
         code('World/ee.png'),
-        text(' to reference flags in the contest file.'),
+        text('. The Flags page lists every bundled flag with its reference.'),
       ],
     ],
     items: [
@@ -152,47 +152,60 @@ export const HELP_SECTIONS: HelpSection[] = [
         ),
       ],
       [
+        bold('Custom'),
         text(
-          'Custom flags can be loaded and used when generating scoreboards. Select the flag files you wish to use in the Custom Flags Files input field. You can reference these custom flags using ',
+          ': your own flag images. Choose the files in Custom Flag Files on the Design step, then reference them as ',
         ),
         code('Custom/<flag file name>'),
         text(', such as '),
         code('Custom/A.png'),
-        text('.'),
+        text('. Every custom flag that the contest file references must be chosen.'),
       ],
     ],
   },
   {
-    title: 'Generating Scoreboards',
+    title: 'Fonts',
     titleLevel: 2,
-    body: [[text('Once the contest workbook is prepared, fill out the form and generate the scoreboards.')]],
-    items: [
-      [text('Enter the contest title.')],
-      [text('Choose the contest file. If the file contains the Count column, make sure to tick the checkbox.')],
-      [text('Set the main and accent colors, or reset them to the defaults.')],
+    body: [
       [
-        text(
-          'Choose whether to display flags and whether to draw borders around them. If referencing custom flags in the contest file, select all referenced files to be loaded and used during scoreboard generation. If flags are enabled, the program validates that every referenced flag exists before generation starts.',
-        ),
-      ],
-      [
-        text('If using custom fonts, select both the base font and points font '),
+        text('Scoreboards use Zilla Slab for both text and points. To use your own, choose a '),
         code('.ttf'),
-        text('/'),
+        text(' or '),
         code('.otf'),
         text(
-          " files for the font(s) you wish to override. You do not need to specify both, and can only override one if you'd like. By default, the program uses Zilla Slab as the base and points font.",
+          ' file for the Base Font (text), the Points Font, or both on the Design step. Overriding only one is fine.',
         ),
       ],
-      [text('When all required inputs are present, the '), bold('Generate'), text(' button becomes available.')],
+    ],
+  },
+  {
+    title: 'Making Scoreboards',
+    titleLevel: 2,
+    body: [[text('Melbourne walks you through four steps. Everything runs in your browser; nothing is uploaded.')]],
+    items: [
       [
-        text('Press '),
-        bold('Generate'),
-        text(' to begin rendering. While rendering is in progress, the button changes to '),
-        bold('Cancel'),
-        text(' so the job can be stopped.'),
+        bold('Upload'),
+        text(': choose your contest spreadsheet. Any problems with the file are listed so you can fix them.'),
       ],
-      [text('Generation time varies by contest size, but should complete within a few seconds.')],
+      [
+        bold('Review'),
+        text(
+          ': check the results and votes, confirm whether the sheet has a Count column, and pick the voting order: file order, shuffled, or suspense (which can settle the winner before the last voter).',
+        ),
+      ],
+      [
+        bold('Design'),
+        text(
+          ': enter the contest title (required), pick the colors, choose whether to show flags and borders, and add custom flags or fonts. A live preview shows the result, and any flag problems must be fixed before you can continue.',
+        ),
+      ],
+      [
+        bold('Generate'),
+        text(
+          ': create one image per voter. Images appear as they finish and can be downloaded one by one, or all together as a ZIP. Generation usually takes a few seconds.',
+        ),
+      ],
+      [text('Your choices are not saved between visits, so keep your spreadsheet and any custom files handy.')],
     ],
   },
 ];

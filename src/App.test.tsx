@@ -76,6 +76,24 @@ describe('App shell', () => {
 });
 
 describe('Upload step', () => {
+  it('keeps the user on another page when a slow read finishes after they leave', async () => {
+    const user = userEvent.setup();
+
+    renderApp();
+    await user.upload(screen.getByLabelText('Contest File'), await createContestFile('slow.xlsx'));
+    await user.click(screen.getByRole('link', { name: 'Help' }));
+
+    // Give the read time to finish; the user must not be pulled away from Help.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    expect(screen.getByRole('heading', { name: 'Help' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Back to Generator' }));
+
+    expect(screen.getByText('slow.xlsx')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+  });
+
   it('moves to the review step after a valid spreadsheet is picked', async () => {
     const user = userEvent.setup();
 

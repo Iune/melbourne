@@ -1,6 +1,6 @@
 import { CheckmarkCircle02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { FileDropzone } from '@/components/file-dropzone';
@@ -25,6 +25,16 @@ export function UploadStep() {
   const { clearContest, contest, contestFile, goToStep, setLoadedContest } = useWizard();
   const [errors, setErrors] = useState<ContestParseError[]>([]);
   const [isReading, setIsReading] = useState(false);
+  const isShownRef = useRef(true);
+
+  // Remember whether the step is still on screen, so a slow read cannot pull the user back from another page.
+  useEffect(() => {
+    isShownRef.current = true;
+
+    return () => {
+      isShownRef.current = false;
+    };
+  }, []);
 
   /**
    * Validates the chosen files and, when they parse, loads the contest and advances to the review step.
@@ -38,7 +48,11 @@ export function UploadStep() {
 
       if (result.ok) {
         setLoadedContest(result.file, result.grid, result.hasCountColumn);
-        goToStep(REVIEW_STEP_INDEX);
+
+        // If the user has gone elsewhere meanwhile, keep the file loaded but leave them where they are.
+        if (isShownRef.current) {
+          goToStep(REVIEW_STEP_INDEX);
+        }
       } else {
         setErrors(result.errors);
       }

@@ -1,9 +1,17 @@
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
 import { expect, test, type Page } from '@playwright/test';
 import JSZip from 'jszip';
 
 import { createTooFewColumnsWorkbookBuffer, createValidContestWorkbookBuffer } from '../../src/test/workbookBuilders';
+
+/**
+ * Resolves a path inside the repository's bundled fonts, independent of where the repository is checked out.
+ */
+function bundledFontPath(fileName: string): string {
+  return fileURLToPath(new URL(`../../src/assets/fonts/${fileName}`, import.meta.url));
+}
 
 const TINY_PNG_BYTES = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5WQAAAAASUVORK5CYII=',
@@ -155,8 +163,8 @@ test('generates successfully with uploaded custom fonts', async ({ page }) => {
   await page.goto('/');
   const workbookBuffer = await createValidContestWorkbookBuffer();
   const [baseFontBuffer, pointsFontBuffer] = await Promise.all([
-    readFile('/Users/aditya/Development/contests/melbourne-canvas/canvas/src/assets/fonts/ZillaSlab-Regular.otf'),
-    readFile('/Users/aditya/Development/contests/melbourne-canvas/canvas/src/assets/fonts/FiraSans-Regular.otf'),
+    readFile(bundledFontPath('ZillaSlab-Regular.otf')),
+    readFile(bundledFontPath('FiraSans-Regular.otf')),
   ]);
 
   await page.getByLabel('Contest Title').fill('Contest 1988');

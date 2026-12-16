@@ -59,5 +59,3 @@ self.onmessage = async (event: MessageEvent<ScoreboardGenerationRequest | 'cance
     });
   }
 };
-
-export {};

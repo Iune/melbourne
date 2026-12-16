@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GenerationAssets } from '../assets/generationAssets';
 import { buildRankedContest } from '../contest/contestResults';
 import type { ContestData } from '../contest/contestTypes';
+import { FlagImageCache } from './flagImageCache';
 import { renderScoreboardPng, type ScoreboardRenderConfig } from './scoreboardRenderer';
 
 const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -90,5 +91,23 @@ describe('renderScoreboardPng', () => {
 
     expect(readUint32(withFlags, 16)).toBeGreaterThan(readUint32(withoutFlags, 16));
     expect(readUint32(withFlags, 20)).toBe(readUint32(withoutFlags, 20));
+  });
+
+  it('renders identical bytes whether or not a shared flag cache is used, and caches each flag once', async () => {
+    const rankedContest = buildRankedContest(SAMPLE_CONTEST);
+    const flagConfig = { ...SAMPLE_RENDER_CONFIG, displayFlagBorders: true, displayFlags: true };
+    const sharedCache = new FlagImageCache();
+
+    const uncached = await renderScoreboardPng(rankedContest, flagConfig, 1, EMPTY_GENERATION_ASSETS);
+    const coldCache = await renderScoreboardPng(rankedContest, flagConfig, 1, EMPTY_GENERATION_ASSETS, sharedCache);
+    const warmCache = await renderScoreboardPng(rankedContest, flagConfig, 1, EMPTY_GENERATION_ASSETS, sharedCache);
+
+    expect(sharedCache.size).toBe(3);
+    expect(Buffer.from(coldCache).equals(Buffer.from(uncached))).toBe(true);
+    expect(Buffer.from(warmCache).equals(Buffer.from(uncached))).toBe(true);
+
+    await sharedCache.dispose();
+
+    expect(sharedCache.size).toBe(0);
   });
 });

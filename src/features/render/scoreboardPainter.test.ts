@@ -30,6 +30,7 @@ vi.mock('./scoreboardFlags', () => {
   };
 });
 
+import { FlagImageCache } from './flagImageCache';
 import { ScoreboardPainter } from './scoreboardPainter';
 
 describe('ScoreboardPainter', () => {
@@ -41,6 +42,7 @@ describe('ScoreboardPainter', () => {
     customFlags: {},
     customPointsFont: null,
   };
+  const flagImageCache = new FlagImageCache();
   const color = Float32Array.of(1, 1, 1, 1);
 
   beforeEach(() => {
@@ -48,7 +50,7 @@ describe('ScoreboardPainter', () => {
   });
 
   it('delegates rectangle and line drawing helpers', () => {
-    const painter = new ScoreboardPainter(CanvasKit, canvas, fontProvider, generationAssets);
+    const painter = new ScoreboardPainter(CanvasKit, canvas, fontProvider, generationAssets, flagImageCache);
 
     painter.filledRectangle(1, 2, 3, 4, color);
     painter.strokedRectangle(5, 6, 7, 8, color, 2);
@@ -60,7 +62,7 @@ describe('ScoreboardPainter', () => {
   });
 
   it('delegates text and flag drawing helpers', async () => {
-    const painter = new ScoreboardPainter(CanvasKit, canvas, fontProvider, generationAssets);
+    const painter = new ScoreboardPainter(CanvasKit, canvas, fontProvider, generationAssets, flagImageCache);
 
     painter.text('Fira Sans', 14, color, '12', 50, 60, 'center');
     await painter.flag('World/is.png', 1, 2, 2.5, true, color);
@@ -82,6 +84,7 @@ describe('ScoreboardPainter', () => {
       canvas,
       'World/is.png',
       generationAssets,
+      flagImageCache,
       1,
       2,
       2.5,

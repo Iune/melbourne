@@ -111,7 +111,7 @@ export function UploadStep() {
         </Alert>
       ) : null}
 
-      <StepFooter nextDisabled={contest === null} nextLabel="Review Results" nextTo="/review" />
+      <StepFooter nextDisabled={contest === null} nextTo="/review" />
     </section>
   );
 }

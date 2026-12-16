@@ -7,6 +7,7 @@ import { WizardProvider } from '@/features/wizard/WizardProvider';
 import { useWizard } from '@/features/wizard/wizardContext';
 import { getStepIndexForPath } from '@/features/wizard/wizardSteps';
 import { DesignStep } from '@/pages/design-step';
+import { GenerateStep } from '@/pages/generate-step';
 import { PlaceholderPage } from '@/pages/placeholder-page';
 import { ReviewStep } from '@/pages/review-step';
 import { UploadStep } from '@/pages/upload-step';
@@ -68,11 +69,7 @@ export function App() {
             <Route
               element={
                 <RequireContest>
-                  <PlaceholderPage
-                    backTo="/design"
-                    description="Generate the scoreboards and download them."
-                    title="Generate Scoreboards"
-                  />
+                  <GenerateStep />
                 </RequireContest>
               }
               path="/generate"

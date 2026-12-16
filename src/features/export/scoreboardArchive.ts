@@ -21,6 +21,8 @@ export interface ScoreboardArchiveResult {
  */
 export interface ScoreboardArchiveCallbacks {
   isCancelled: () => boolean;
+  /** Called with each finished image as soon as it is rendered. */
+  onImage?: (fileName: string, png: Uint8Array, voterIndex: number) => void | Promise<void>;
   onProgress?: (completed: number, total: number) => void;
 }
 
@@ -75,6 +77,7 @@ export async function buildScoreboardArchive(
       const fileName = createScoreboardFileName(contest.voterNames[voterIndex] ?? '', voterIndex, totalVoters);
 
       zip.file(fileName, renderedImageBytes);
+      await callbacks.onImage?.(fileName, renderedImageBytes, voterIndex);
       callbacks.onProgress?.(voterIndex + 1, totalVoters);
 
       await waitForNextTask();

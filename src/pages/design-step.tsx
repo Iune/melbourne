@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 
 import { ColorField } from '@/components/color-field';
@@ -29,7 +29,7 @@ function HelpLink() {
  * Renders step 3 of the wizard: the contest title, colors, flags and fonts.
  *
  * Flag references are validated here, because whether they resolve depends on the custom flags chosen on this step.
- * Problems are listed and block moving on.
+ * Problems are listed and block moving on, as does an empty contest title.
  */
 export function DesignStep() {
   const { contest, design, updateDesign } = useWizard();
@@ -37,6 +37,15 @@ export function DesignStep() {
     () => (contest === null ? [] : validateFlagReferences(contest, design.customFlagFiles)),
     [contest, design.customFlagFiles],
   );
+
+  const [hasLeftTitle, setHasLeftTitle] = useState(false);
+  const hasTitle = design.title.trim() !== '';
+  const showTitleError = hasLeftTitle && !hasTitle;
+  const nextHint = !hasTitle
+    ? 'Enter a contest title to continue.'
+    : flagErrors.length > 0
+      ? 'Fix the flag problems to continue.'
+      : undefined;
 
   return (
     <section aria-labelledby="design-heading" className="flex flex-col gap-6">
@@ -55,15 +64,26 @@ export function DesignStep() {
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="contest-title">Contest Title</Label>
+                <Label htmlFor="contest-title">
+                  Contest Title
+                  <span aria-hidden className="text-destructive">
+                    *
+                  </span>
+                </Label>
                 <Input
+                  aria-invalid={showTitleError}
+                  aria-required
                   id="contest-title"
+                  onBlur={() => {
+                    setHasLeftTitle(true);
+                  }}
                   onChange={(event) => {
                     updateDesign({ title: event.target.value });
                   }}
                   placeholder="Shown at the top of each scoreboard"
                   value={design.title}
                 />
+                {showTitleError ? <p className="text-xs text-destructive">A title is required to continue.</p> : null}
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <ColorField
@@ -195,7 +215,12 @@ export function DesignStep() {
         </Alert>
       ) : null}
 
-      <StepFooter backTo="/review" nextDisabled={flagErrors.length > 0} nextTo="/generate" />
+      <StepFooter
+        backTo="/review"
+        nextDisabled={flagErrors.length > 0 || !hasTitle}
+        nextHint={nextHint}
+        nextTo="/generate"
+      />
     </section>
   );
 }

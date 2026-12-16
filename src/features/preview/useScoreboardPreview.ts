@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { buildGenerationAssets } from '../assets/generationAssets';
 import type { ContestData } from '../contest/contestTypes';
-import { toRenderConfig, type DesignSettings } from '../design/designSettings';
+import { toPreviewRenderConfig, type DesignSettings } from '../design/designSettings';
 import type { PreviewWorkerRequest, PreviewWorkerResponse } from './previewWorkerTypes';
 
 const RENDER_DEBOUNCE_MS = 250;
@@ -46,7 +46,10 @@ export function useScoreboardPreview(
   const [preview, setPreview] = useState<ScoreboardPreview>({ error: null, isRendering: false, url: null });
 
   const { baseFontFile, customFlagFiles, pointsFontFile } = design;
-  const renderConfig = useMemo(() => ({ ...toRenderConfig(design), scalingRatio: PREVIEW_SCALING_RATIO }), [design]);
+  const renderConfig = useMemo(
+    () => ({ ...toPreviewRenderConfig(design), scalingRatio: PREVIEW_SCALING_RATIO }),
+    [design],
+  );
 
   // One worker for the lifetime of the preview.
   useEffect(() => {

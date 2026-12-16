@@ -51,3 +51,20 @@ export function toRenderConfig(settings: DesignSettings): ScoreboardRenderConfig
     title: settings.title,
   };
 }
+
+export const PREVIEW_PLACEHOLDER_TITLE = 'Contest Results';
+
+/**
+ * Converts the design settings into a render configuration for the live preview.
+ *
+ * Generating requires a title, but the preview should still look like a scoreboard while the user has not typed one,
+ * so a blank title is replaced by a placeholder. Exports never use this.
+ *
+ * @param settings The settings chosen on the Design step.
+ * @returns The render configuration, with a placeholder title when the title is blank.
+ */
+export function toPreviewRenderConfig(settings: DesignSettings): ScoreboardRenderConfig {
+  const config = toRenderConfig(settings);
+
+  return settings.title.trim() === '' ? { ...config, title: PREVIEW_PLACEHOLDER_TITLE } : config;
+}

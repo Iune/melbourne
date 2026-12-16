@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import { createThumbnail } from './thumbnail';
 import { buildScoreboardArchive } from './scoreboardArchive';
 import type { ScoreboardGenerationRequest, ScoreboardGenerationWorkerMessage } from './generationWorkerTypes';
 
@@ -29,6 +30,9 @@ self.onmessage = async (event: MessageEvent<ScoreboardGenerationRequest | 'cance
       event.data.renderConfig,
       {
         isCancelled: () => wasCancelled,
+        onImage: async (fileName, png, voterIndex) => {
+          postWorkerMessage({ fileName, png, thumbnail: await createThumbnail(png), type: 'image', voterIndex });
+        },
         onProgress: (completed, total) => {
           postWorkerMessage({
             completed,

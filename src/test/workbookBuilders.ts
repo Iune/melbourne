@@ -69,3 +69,17 @@ export async function createTooFewColumnsWorkbookBuffer(): Promise<ArrayBuffer> 
 
   return normalizeWorkbookBuffer(await workbook.xlsx.writeBuffer());
 }
+
+/**
+ * Builds a workbook from a plain grid of cell text, with the first row as the header.
+ */
+export async function createWorkbookBufferFromGrid(grid: string[][]): Promise<ArrayBuffer> {
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Contest');
+
+  for (const row of grid) {
+    worksheet.addRow(row);
+  }
+
+  return normalizeWorkbookBuffer(await workbook.xlsx.writeBuffer());
+}

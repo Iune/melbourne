@@ -373,6 +373,8 @@ export function drawLine(
  * spacing.
  * @param voterIndex The zero-based voter index being rendered, used to measure the current voter
  * header text.
+ * @param scalingRatio The multiplier applied to every layout measurement, which sets the output resolution. Defaults
+ * to the export resolution; smaller values render proportionally smaller images, such as for a preview.
  * @returns A `ScoreboardSizes` object containing the computed export dimensions and key layout
  * offsets used throughout rendering.
  */
@@ -384,8 +386,8 @@ export function calculateScoreboardSizes(
   contestHeaderText: string,
   displayFlags: boolean,
   voterIndex: number,
+  scalingRatio: number = DEFAULT_IMAGE_SCALING_RATIO,
 ): ScoreboardSizes {
-  const scalingRatio = DEFAULT_IMAGE_SCALING_RATIO;
   const fonts = createScoreboardFonts(scalingRatio);
   const voterHeaderText = `Now Voting: ${contest.voterNames[voterIndex]} (${String(voterIndex + 1)}/${String(contest.numVoters)})`;
   const maxCountryWidth = Math.max(

@@ -21,6 +21,19 @@ export interface ScoreboardGenerationProgressMessage {
 }
 
 /**
+ * Represents one finished scoreboard image, sent as soon as it is rendered so the UI can show it right away.
+ */
+export interface ScoreboardGenerationImageMessage {
+  fileName: string;
+  png: Uint8Array;
+  /** A small JPEG version of the scoreboard for the gallery. */
+  thumbnail: Uint8Array;
+  type: 'image';
+  /** The zero-based position of the voter this scoreboard shows. */
+  voterIndex: number;
+}
+
+/**
  * Represents a successful generation result emitted by the worker.
  */
 export interface ScoreboardGenerationSuccessMessage {
@@ -42,5 +55,6 @@ export interface ScoreboardGenerationErrorMessage {
  */
 export type ScoreboardGenerationWorkerMessage =
   | ScoreboardGenerationErrorMessage
+  | ScoreboardGenerationImageMessage
   | ScoreboardGenerationProgressMessage
   | ScoreboardGenerationSuccessMessage;

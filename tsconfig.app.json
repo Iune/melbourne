@@ -16,7 +16,8 @@
     "isolatedModules": true,
     "types": ["node", "vite/client"],
     "noEmit": true,
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src"]
 }

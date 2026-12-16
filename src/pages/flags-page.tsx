@@ -198,7 +198,11 @@ export function FlagsPage() {
       <Tabs defaultValue={packs[0]?.[0]}>
         <TabsList>
           {packs.map(([packName, entries]) => (
-            <TabsTrigger key={packName} value={packName}>
+            <TabsTrigger
+              className="data-active:bg-primary data-active:text-primary-foreground dark:data-active:border-transparent dark:data-active:bg-primary dark:data-active:text-primary-foreground data-active:hover:text-primary-foreground dark:data-active:hover:text-primary-foreground"
+              key={packName}
+              value={packName}
+            >
               {packName} ({entries.filter((entry) => matchesQuery(entry, normalizedQuery)).length})
             </TabsTrigger>
           ))}

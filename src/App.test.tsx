@@ -1,363 +1,182 @@
-import { MantineProvider } from '@mantine/core';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it } from 'vitest';
+
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 import { App } from './App';
-import { parseContestWorkbook } from './features/contest/contestParser';
-import { startScoreboardGeneration } from './features/export/scoreboardGenerationClient';
-
-vi.mock('./features/contest/contestParser', () => ({
-  parseContestWorkbook: vi.fn(),
-}));
-vi.mock('./features/export/scoreboardGenerationClient', () => ({
-  startScoreboardGeneration: vi.fn(),
-}));
-
-const mockedParseContestWorkbook = vi.mocked(parseContestWorkbook);
-const mockedStartScoreboardGeneration = vi.mocked(startScoreboardGeneration);
+import { createTooFewColumnsWorkbookBuffer, createValidContestWorkbookBuffer } from './test/workbookBuilders';
 
 /**
- * Renders the app with providers required by Mantine components.
+ * Renders the app at a route, wrapped the same way `main.tsx` wraps it.
  */
-function renderApp() {
+function renderApp(initialEntry: string | { pathname: string; state: unknown } = '/') {
   return render(
-    <MantineProvider>
-      <App />
-    </MantineProvider>,
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <TooltipProvider>
+        <App />
+      </TooltipProvider>
+    </MemoryRouter>,
   );
 }
 
 /**
- * Populates the required fields so the mocked generate flow can start.
+ * Builds a valid contest `File` for upload tests.
  */
-async function populateRequiredFields(user: ReturnType<typeof userEvent.setup>, container: HTMLElement) {
-  const fileInput = container.querySelector('input[type="file"]');
-
-  if (!(fileInput instanceof HTMLInputElement)) {
-    throw new Error('Unable to find contest file input');
-  }
-
-  await user.type(screen.getByLabelText(/Contest Title/), 'Contest 1988');
-  await user.upload(
-    fileInput,
-    new File([''], 'contest.xlsx', {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    }),
-  );
+async function createContestFile(name = 'contest.xlsx'): Promise<File> {
+  return new File([await createValidContestWorkbookBuffer()], name);
 }
 
-afterEach(() => {
-  if (vi.isFakeTimers()) {
-    vi.runOnlyPendingTimers();
-    vi.useRealTimers();
-  }
-
-  mockedParseContestWorkbook.mockReset();
-  mockedStartScoreboardGeneration.mockReset();
-});
-
-describe('App', () => {
-  it('renders the scaffold navigation and form fields', () => {
-    mockedParseContestWorkbook.mockResolvedValue({
-      contest: {
-        entries: [],
-        hasCountColumn: false,
-        numEntries: 0,
-        numVoters: 0,
-        voterNames: [],
-      },
-      ok: true,
-    });
+describe('App shell', () => {
+  it('shows the brand, site links and the wizard steps on the first step', () => {
     renderApp();
 
-    expect(screen.getByRole('link', { name: 'Melbourne Scoreboard Generator' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '#help');
-    expect(screen.getByRole('link', { name: 'Flags' })).toHaveAttribute('href', '#flags');
-    expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Generate Scoreboards' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Contest Title/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Contest File/)).toBeInTheDocument();
-    expect(screen.getByText('Contest Details', { selector: 'legend' })).toBeInTheDocument();
-    expect(
-      screen.getByRole('checkbox', {
-        name: 'Contest file contains ‘Count’ column',
-      }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Colors', { selector: 'legend' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Main color')).toHaveValue('#2F292B');
-    expect(screen.getByLabelText('Accent color')).toHaveValue('#FCB906');
-    expect(screen.getByLabelText(/Base Font/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Points Font/)).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'Include flags' })).toBeChecked();
-    expect(screen.getByText('Flags', { selector: 'legend' })).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'Draw flag borders' })).toBeChecked();
-    expect(screen.getByLabelText(/Flag Files/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Generate' })).toBeDisabled();
+    expect(screen.getByRole('link', { name: /melbourne/i })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '/help');
+    expect(screen.getByRole('link', { name: 'Flags' })).toHaveAttribute('href', '/flags');
+    expect(screen.getByRole('heading', { name: 'Upload Your Contest File' })).toBeInTheDocument();
+
+    const progress = screen.getByRole('navigation', { name: 'Progress' });
+
+    expect(within(progress).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(progress).getByRole('button', { name: /upload/i })).toHaveAttribute('aria-current', 'step');
   });
 
-  it('toggles between light and dark mode from the header control', async () => {
+  it('links the format hint on the first step to the Help page', async () => {
     const user = userEvent.setup();
-    mockedParseContestWorkbook.mockResolvedValue({
-      contest: {
-        entries: [],
-        hasCountColumn: false,
-        numEntries: 0,
-        numVoters: 0,
-        voterNames: [],
-      },
-      ok: true,
-    });
+
     renderApp();
-
-    const colorSchemeToggle = screen.getByRole('button', {
-      name: 'Switch to dark mode',
-    });
-
-    await user.click(colorSchemeToggle);
-
-    expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument();
-  });
-
-  it('shows the bundled flags view from the navbar', async () => {
-    const user = userEvent.setup();
-    mockedParseContestWorkbook.mockResolvedValue({
-      contest: {
-        entries: [],
-        hasCountColumn: false,
-        numEntries: 0,
-        numVoters: 0,
-        voterNames: [],
-      },
-      ok: true,
-    });
-    renderApp();
-
-    await user.click(screen.getByRole('link', { name: 'Flags' }));
-
-    expect(screen.getByRole('heading', { name: 'Bundled Flags' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /ISC \(\d+\)/ })).toBeVisible();
-    expect(screen.getByRole('button', { name: /Rect \(\d+\)/ })).toBeVisible();
-    expect(screen.getByRole('button', { name: /World \(\d+\)/ })).toBeVisible();
-    expect(screen.queryByRole('heading', { name: 'Generate Scoreboards' })).not.toBeInTheDocument();
-  });
-
-  it('shows the help view from the navbar', async () => {
-    const user = userEvent.setup();
-    mockedParseContestWorkbook.mockResolvedValue({
-      contest: {
-        entries: [],
-        hasCountColumn: false,
-        numEntries: 0,
-        numVoters: 0,
-        voterNames: [],
-      },
-      ok: true,
-    });
-    renderApp();
-
-    await user.click(screen.getByRole('link', { name: 'Help' }));
+    expect(screen.getByRole('link', { name: 'Help page' })).toHaveAttribute('href', '/help#input-file-format');
+    await user.click(screen.getByRole('link', { name: 'Help page' }));
 
     expect(screen.getByRole('heading', { name: 'Help' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Input File Format' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Generating Scoreboards' })).toBeInTheDocument();
-    expect(screen.getByText('DQ')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '1988.xlsx' })).toHaveAttribute('href', '/1988.xlsx');
   });
 
-  it('runs the mocked generation flow through success', async () => {
-    const { container } = renderApp();
-    const user = userEvent.setup();
-
-    mockedParseContestWorkbook.mockResolvedValue({
-      contest: {
-        entries: [],
-        hasCountColumn: false,
-        numEntries: 0,
-        numVoters: 2,
-        voterNames: ['Denmark', 'Sweden'],
-      },
-      ok: true,
-    });
-    mockedStartScoreboardGeneration.mockImplementation((_contest, _generationAssets, _renderConfig, callbacks) => {
-      callbacks.onProgress(0, 2);
-      callbacks.onProgress(1, 2);
-      callbacks.onSuccess(new Uint8Array([1, 2, 3]), 'Contest 1988.zip');
-
-      return { cancel: vi.fn() };
-    });
-    await populateRequiredFields(user, container);
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
-    });
-
-    expect(screen.getByRole('link', { name: 'Download ZIP' })).toBeInTheDocument();
-    expect(screen.getByText('Scoreboards are ready for download.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Generate' })).toBeEnabled();
-  });
-
-  it('cancels the placeholder generation flow and returns to idle', async () => {
-    const { container } = renderApp();
-    const user = userEvent.setup();
-    const cancelSpy = vi.fn();
-
-    mockedParseContestWorkbook.mockResolvedValue({
-      contest: {
-        entries: [],
-        hasCountColumn: false,
-        numEntries: 0,
-        numVoters: 2,
-        voterNames: ['Denmark', 'Sweden'],
-      },
-      ok: true,
-    });
-    mockedStartScoreboardGeneration.mockImplementation((_contest, _generationAssets, _renderConfig, callbacks) => {
-      callbacks.onProgress(0, 2);
-
-      return { cancel: cancelSpy };
-    });
-    await populateRequiredFields(user, container);
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
-    });
-
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
-    expect(screen.getByText('0 of 2 scoreboards generated')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-
-    expect(cancelSpy).toHaveBeenCalledOnce();
-    expect(screen.queryByRole('button', { name: 'Download ZIP' })).not.toBeInTheDocument();
-    expect(screen.queryByText(/scoreboards generated/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Generate' })).toBeEnabled();
-  });
-
-  it('preserves the flag-border value while flags are disabled', async () => {
-    const user = userEvent.setup();
-    mockedParseContestWorkbook.mockResolvedValue({
-      contest: {
-        entries: [],
-        hasCountColumn: false,
-        numEntries: 0,
-        numVoters: 0,
-        voterNames: [],
-      },
-      ok: true,
-    });
+  it('locks the later steps until a spreadsheet is loaded', () => {
     renderApp();
 
-    const includeFlags = screen.getByRole('checkbox', {
-      name: 'Include flags',
-    });
-    const drawFlagBorders = screen.getByRole('checkbox', {
-      name: 'Draw flag borders',
-    });
+    const progress = screen.getByRole('navigation', { name: 'Progress' });
 
-    await user.click(includeFlags);
-
-    expect(includeFlags).not.toBeChecked();
-    expect(drawFlagBorders).toBeChecked();
-    expect(drawFlagBorders).toBeDisabled();
-
-    await user.click(includeFlags);
-
-    expect(drawFlagBorders).toBeChecked();
-    expect(drawFlagBorders).toBeEnabled();
+    expect(within(progress).queryByRole('button', { name: /review/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 
-  it('disables custom flag uploads while preserving the current selection state', async () => {
+  it('stays on the upload step when history asks for a later step but no spreadsheet is loaded', () => {
+    renderApp({ pathname: '/', state: { step: 2 } });
+
+    expect(screen.getByRole('heading', { name: 'Upload Your Contest File' })).toBeInTheDocument();
+  });
+
+  it('hides the wizard steps on pages outside the wizard', () => {
+    renderApp('/help');
+
+    expect(screen.getByRole('heading', { name: 'Help' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Progress' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Upload step', () => {
+  it('keeps the user on another page when a slow read finishes after they leave', async () => {
     const user = userEvent.setup();
-    mockedParseContestWorkbook.mockResolvedValue({
-      contest: {
-        entries: [],
-        hasCountColumn: false,
-        numEntries: 0,
-        numVoters: 0,
-        voterNames: [],
-      },
-      ok: true,
-    });
+
+    renderApp();
+    await user.upload(screen.getByLabelText('Contest File'), await createContestFile('slow.xlsx'));
+    await user.click(screen.getByRole('link', { name: 'Help' }));
+
+    // Give the read time to finish; the user must not be pulled away from Help.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    expect(screen.getByRole('heading', { name: 'Help' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Back to Generator' }));
+
+    expect(screen.getByText('slow.xlsx')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+  });
+
+  it('moves to the review step after a valid spreadsheet is picked', async () => {
+    const user = userEvent.setup();
+
+    renderApp();
+    await user.upload(screen.getByLabelText('Contest File'), await createContestFile());
+
+    expect(await screen.findByRole('heading', { name: 'Review Contest' })).toBeInTheDocument();
+
+    const progress = screen.getByRole('navigation', { name: 'Progress' });
+
+    expect(within(progress).getByRole('button', { name: /review/i })).toHaveAttribute('aria-current', 'step');
+    expect(within(progress).getByRole('button', { name: /upload/i })).toBeInTheDocument();
+    expect(within(progress).queryByRole('button', { name: /generate/i })).not.toBeInTheDocument();
+  });
+
+  it('accepts a spreadsheet dropped onto the dropzone', async () => {
     renderApp();
 
-    const includeFlags = screen.getByRole('checkbox', {
-      name: 'Include flags',
+    fireEvent.drop(screen.getByRole('button', { name: /drag and drop/i }), {
+      dataTransfer: { files: [await createContestFile()] },
     });
-    const customFlagFiles = screen.getByLabelText(/Flag Files/);
 
-    expect(customFlagFiles).toBeEnabled();
-
-    await user.click(includeFlags);
-
-    expect(includeFlags).not.toBeChecked();
-    expect(customFlagFiles).toBeDisabled();
-
-    await user.click(includeFlags);
-
-    expect(customFlagFiles).toBeEnabled();
+    expect(await screen.findByRole('heading', { name: 'Review Contest' })).toBeInTheDocument();
   });
 
-  it('shows blocking validation errors when parsing fails', async () => {
-    const { container } = renderApp();
-    const user = userEvent.setup();
+  it('shows one row per problem when a file is rejected and stays on the step', async () => {
+    const user = userEvent.setup({ applyAccept: false });
 
-    mockedParseContestWorkbook.mockResolvedValue({
-      errors: [{ message: 'Excel sheet does not have enough columns.' }],
-      ok: false,
-    });
-    await populateRequiredFields(user, container);
+    renderApp();
+    await user.upload(screen.getByLabelText('Contest File'), new File(['a,b'], 'contest.csv'));
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
-      await Promise.resolve();
-    });
+    const alert = await screen.findByRole('alert');
 
-    expect(screen.getByText('Validation Failed')).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Error' })).toBeInTheDocument();
-    expect(screen.getByText('Excel sheet does not have enough columns.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+    expect(within(alert).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(alert).getByText(/contest\.csv/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Upload Your Contest File' })).toBeInTheDocument();
   });
 
-  it('shows blocking flag validation errors and does not start generation', async () => {
-    const { container } = renderApp();
+  it('explains a structurally invalid workbook', async () => {
     const user = userEvent.setup();
 
-    mockedParseContestWorkbook.mockResolvedValue({
-      contest: {
-        entries: [
-          {
-            artist: 'Artist A',
-            country: 'Alpha',
-            flag: '../World/is.png',
-            song: 'Song A',
-            votes: [],
-          },
-          {
-            artist: 'Artist B',
-            country: 'Beta',
-            flag: 'World/not-real.png',
-            song: 'Song B',
-            votes: [],
-          },
-        ],
-        hasCountColumn: false,
-        numEntries: 2,
-        numVoters: 2,
-        voterNames: ['Voter A', 'Voter B'],
-      },
-      ok: true,
-    });
-    await populateRequiredFields(user, container);
+    renderApp();
+    await user.upload(
+      screen.getByLabelText('Contest File'),
+      new File([await createTooFewColumnsWorkbookBuffer()], 'contest.xlsx'),
+    );
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
-      await Promise.resolve();
-    });
+    expect(await screen.findByText('Excel sheet does not have enough columns.')).toBeInTheDocument();
+  });
 
-    expect(screen.getByText('Validation Failed')).toBeInTheDocument();
-    expect(screen.getByText('Invalid flag reference for Alpha: ../World/is.png')).toBeInTheDocument();
-    expect(screen.getByText('Missing bundled flag for Beta: World/not-real.png')).toBeInTheDocument();
-    expect(mockedStartScoreboardGeneration).not.toHaveBeenCalled();
+  it('clears an earlier error when a good file is chosen next', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+
+    renderApp();
+    await user.upload(screen.getByLabelText('Contest File'), new File(['a,b'], 'contest.csv'));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    await user.upload(screen.getByLabelText('Contest File'), await createContestFile());
+
+    expect(await screen.findByRole('heading', { name: 'Review Contest' })).toBeInTheDocument();
+  });
+
+  it('shows the loaded file when returning to the first step and lets the user replace it', async () => {
+    const user = userEvent.setup();
+
+    renderApp();
+    await user.upload(screen.getByLabelText('Contest File'), await createContestFile('fsc-287.xlsx'));
+    await screen.findByRole('heading', { name: 'Review Contest' });
+
+    await user.click(
+      within(screen.getByRole('navigation', { name: 'Progress' })).getByRole('button', { name: /upload/i }),
+    );
+
+    expect(screen.getByText('fsc-287.xlsx')).toBeInTheDocument();
+    expect(screen.getByText(/entr(y|ies) · \d+ voters?/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Replace File' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /drag and drop/i })).toBeInTheDocument();
+    });
+    expect(screen.queryByText('fsc-287.xlsx')).not.toBeInTheDocument();
   });
 });

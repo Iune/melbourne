@@ -7,6 +7,8 @@ import type { ScoreboardGenerationRequest, ScoreboardGenerationWorkerMessage } f
  * Represents the callbacks used by the UI while a worker is generating exports.
  */
 export interface ScoreboardGenerationCallbacks {
+  /** Receives each scoreboard image as soon as it is rendered. */
+  onImage?: (fileName: string, png: Uint8Array, thumbnail: Uint8Array, voterIndex: number) => void;
   onError: (message: string) => void;
   onProgress: (completed: number, total: number) => void;
   onSuccess: (archiveBytes: Uint8Array, zipFileName: string) => void;
@@ -41,6 +43,11 @@ export function startScoreboardGeneration(
   worker.onmessage = (event: MessageEvent<ScoreboardGenerationWorkerMessage>) => {
     if (event.data.type === 'progress') {
       callbacks.onProgress(event.data.completed, event.data.total);
+      return;
+    }
+
+    if (event.data.type === 'image') {
+      callbacks.onImage?.(event.data.fileName, event.data.png, event.data.thumbnail, event.data.voterIndex);
       return;
     }
 

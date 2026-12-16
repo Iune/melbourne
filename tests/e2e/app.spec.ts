@@ -1,326 +1,286 @@
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 
 import { expect, test, type Page } from '@playwright/test';
 import JSZip from 'jszip';
 
-import { createTooFewColumnsWorkbookBuffer, createValidContestWorkbookBuffer } from '../../src/test/workbookBuilders';
+import { createGrid } from '../../src/test/contestFixtures';
+import {
+  createTooFewColumnsWorkbookBuffer,
+  createValidContestWorkbookBuffer,
+  createWorkbookBufferFromGrid,
+} from '../../src/test/workbookBuilders';
+
+const XLSX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /**
- * Resolves a path inside the repository's bundled fonts, independent of where the repository is checked out.
+ * Picks a contest workbook through the upload step's file input.
  */
-function bundledFontPath(fileName: string): string {
-  return fileURLToPath(new URL(`../../src/assets/fonts/${fileName}`, import.meta.url));
+async function pickContestWorkbook(page: Page, workbookBuffer: ArrayBuffer, name = 'contest.xlsx'): Promise<void> {
+  await page.getByLabel('Contest File', { exact: true }).setInputFiles({
+    buffer: Buffer.from(workbookBuffer),
+    mimeType: XLSX_MIME_TYPE,
+    name,
+  });
 }
-
-const TINY_PNG_BYTES = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5WQAAAAASUVORK5CYII=',
-  'base64',
-);
 
 /**
- * Uploads the contest workbook through the main contest file input.
+ * Drops a contest workbook onto the upload step's dropzone using a real `DataTransfer`.
  */
-async function uploadContestWorkbook(page: Page, workbookBuffer: ArrayBuffer): Promise<void> {
-  await page
-    .getByRole('group', { name: 'Contest Details' })
-    .locator('input[type="file"]')
-    .first()
-    .setInputFiles({
-      name: 'contest.xlsx',
-      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      buffer: Buffer.from(workbookBuffer),
-    });
+async function dropContestWorkbook(page: Page, workbookBuffer: ArrayBuffer, name = 'contest.xlsx'): Promise<void> {
+  const dataTransfer = await page.evaluateHandle(
+    ({ bytes, fileName, mimeType }) => {
+      const transfer = new DataTransfer();
+
+      transfer.items.add(new File([new Uint8Array(bytes)], fileName, { type: mimeType }));
+
+      return transfer;
+    },
+    { bytes: Array.from(new Uint8Array(workbookBuffer)), fileName: name, mimeType: XLSX_MIME_TYPE },
+  );
+
+  await page.getByRole('button', { name: /drag and drop/i }).dispatchEvent('drop', { dataTransfer });
 }
 
-test('loads the scaffolded app shell', async ({ page }) => {
+test('loads the app shell on the upload step', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.getByRole('link', { name: 'Melbourne' })).toHaveAttribute('href', '/');
-  await expect(page.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '#help');
-  await expect(page.getByRole('link', { name: 'Flags' })).toHaveAttribute('href', '#flags');
-  await expect(page.getByRole('heading', { name: 'Generate Scoreboards' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Switch to light mode' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /melbourne/i })).toHaveAttribute('href', '#/');
+  await expect(page.getByRole('link', { name: 'Help', exact: true })).toHaveAttribute('href', '#/help');
+  await expect(page.getByRole('link', { name: 'Flags' })).toHaveAttribute('href', '#/flags');
+  await expect(page.getByRole('heading', { name: 'Upload Your Contest File' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Progress' }).getByRole('listitem')).toHaveCount(4);
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
 });
 
-test('shows the bundled flags view from the navbar', async ({ page }) => {
+test('links the format hint on the upload step to the Help page', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('link', { name: 'Help page' }).click();
 
-  await page.getByRole('link', { name: 'Flags' }).click();
-
-  await expect(page.getByRole('heading', { name: 'Bundled Flags' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /ISC \(\d+\)/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Rect \(\d+\)/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /World \(\d+\)/ })).toBeVisible();
-});
-
-test('shows the help view from the navbar', async ({ page }) => {
-  await page.goto('/');
-
-  await page.getByRole('link', { name: 'Help' }).click();
-
+  await expect(page).toHaveURL(/#\/help#input-file-format$/);
   await expect(page.getByRole('heading', { name: 'Help' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Input File Format' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Generating Scoreboards' })).toBeVisible();
 });
 
-test('toggles the color scheme from the header control', async ({ page }) => {
+test('uses the dark theme', async ({ page }) => {
   await page.goto('/');
 
-  // The app defaults to dark mode, so the toggle initially offers to switch to light mode.
-  const colorSchemeToggle = page.getByRole('button', {
-    name: 'Switch to light mode',
-  });
-
-  await colorSchemeToggle.click();
-
-  await expect(page.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe('rgb(255, 255, 255)');
 });
 
-test('enables generation after required fields are provided', async ({ page }) => {
+test('moves to the review step after picking a valid workbook', async ({ page }) => {
   await page.goto('/');
-  const workbookBuffer = await createValidContestWorkbookBuffer();
+  await pickContestWorkbook(page, await createValidContestWorkbookBuffer());
 
-  const generateButton = page.getByRole('button', { name: 'Generate' });
-  await expect(generateButton).toBeDisabled();
-
-  await page.getByLabel('Contest Title').fill('Contest 1988');
-  await uploadContestWorkbook(page, workbookBuffer);
-
-  await expect(generateButton).toBeEnabled();
+  await expect(page.getByRole('heading', { name: 'Review Contest' })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Progress' }).getByRole('button', { name: /review/i }),
+  ).toHaveAttribute('aria-current', 'step');
 });
 
-test('switches from generate to cancel and then shows success', async ({ page }) => {
+test('accepts a workbook dropped onto the dropzone', async ({ page }) => {
   await page.goto('/');
-  const workbookBuffer = await createValidContestWorkbookBuffer({
-    numVoters: 12,
-  });
+  await dropContestWorkbook(page, await createValidContestWorkbookBuffer());
 
-  await page.getByLabel('Contest Title').fill('Contest 1988');
-  await uploadContestWorkbook(page, workbookBuffer);
-
-  await page.getByRole('button', { name: 'Generate' }).click();
-
-  await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
-  await expect(page.getByText(/scoreboards generated/i)).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Download ZIP' })).toBeVisible({
-    timeout: 15000,
-  });
-  await expect(page.getByRole('button', { name: 'Generate' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Review Contest' })).toBeVisible();
 });
 
-test('cancel stops the generation flow and returns to idle', async ({ page }) => {
+test('shows an error and stays on the upload step for a structurally invalid workbook', async ({ page }) => {
   await page.goto('/');
-  const workbookBuffer = await createValidContestWorkbookBuffer({
-    numVoters: 12,
-  });
+  await pickContestWorkbook(page, await createTooFewColumnsWorkbookBuffer());
 
-  await page.getByLabel('Contest Title').fill('Contest 1988');
-  await uploadContestWorkbook(page, workbookBuffer);
-
-  await page.getByRole('button', { name: 'Generate' }).click();
-  await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
-
-  await page.getByRole('button', { name: 'Cancel' }).click({ force: true });
-
-  await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Generate' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Download ZIP' })).toHaveCount(0);
+  await expect(page.getByText('Excel sheet does not have enough columns.')).toBeVisible();
+  await expect(page).toHaveURL(/\/$|#\/$/);
+  await expect(page.getByRole('heading', { name: 'Upload Your Contest File' })).toBeVisible();
 });
 
-test('downloads a zip containing one scoreboard png per voter', async ({ page }) => {
+test('rejects a file that is not an .xlsx workbook', async ({ page }) => {
   await page.goto('/');
-  const workbookBuffer = await createValidContestWorkbookBuffer();
-
-  await page.getByLabel('Contest Title').fill('Contest 1988');
-  await uploadContestWorkbook(page, workbookBuffer);
-
-  await page.getByRole('button', { name: 'Generate' }).click();
-  await expect(page.getByRole('link', { name: 'Download ZIP' })).toBeVisible({
-    timeout: 15000,
+  await page.getByLabel('Contest File', { exact: true }).setInputFiles({
+    buffer: Buffer.from('a,b,c'),
+    mimeType: 'text/csv',
+    name: 'contest.csv',
   });
+
+  await expect(page.getByText(/contest\.csv.*not an \.xlsx file/)).toBeVisible();
+});
+
+test('ignores the old step URLs and starts on the upload step', async ({ page }) => {
+  await page.goto('/#/design');
+
+  await expect(page.getByRole('heading', { name: 'Upload Your Contest File' })).toBeVisible();
+});
+
+test('lets the user move back to the upload step and replace the loaded file', async ({ page }) => {
+  await page.goto('/');
+  await pickContestWorkbook(page, await createValidContestWorkbookBuffer(), 'fsc-287.xlsx');
+  await expect(page.getByRole('heading', { name: 'Review Contest' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Back' }).click();
+
+  await expect(page.getByText('fsc-287.xlsx')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Replace File' }).click();
+
+  await expect(page.getByRole('button', { name: /drag and drop/i })).toBeVisible();
+});
+
+test('shows the review step with results, votes and voting order options', async ({ page }) => {
+  await page.goto('/');
+  await pickContestWorkbook(page, await createValidContestWorkbookBuffer());
+
+  await expect(page.getByText(/Entries are ranked by their final points/)).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Voter A' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'File Order' })).toBeChecked();
+
+  await expect(page.getByRole('checkbox', { name: 'Settle the Winner Before the Last Voter' })).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Suspense' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Settle the Winner Before the Last Voter' })).toBeVisible();
+});
+
+test('lets the user override the guessed Count column on the review step', async ({ page }) => {
+  await page.goto('/');
+  await pickContestWorkbook(page, await createValidContestWorkbookBuffer({ hasCountColumn: true }));
+
+  const checkbox = page.getByRole('checkbox', { name: 'Spreadsheet Has a Count Column' });
+
+  await expect(checkbox).toBeChecked();
+  await expect(page.getByText('2 entries · 2 voters')).toBeVisible();
+
+  await checkbox.click();
+
+  await expect(page.getByText('2 entries · 3 voters')).toBeVisible();
+});
+
+test('moves a disqualifying voter to the front of the voting order', async ({ page }) => {
+  const grid = createGrid(
+    'V1',
+    [
+      ['5', '', '', '2'],
+      ['3', '8', 'dq', ''],
+      ['', '1', '4', '6'],
+    ],
+    ['V2', 'V3', 'V4'],
+  );
+
+  await page.goto('/');
+  await pickContestWorkbook(page, await createWorkbookBufferFromGrid(grid));
+  await page.getByRole('radio', { name: 'At the Front' }).click();
+
+  await expect(page.getByRole('columnheader').nth(2)).toHaveText('V3');
+});
+
+/**
+ * Uploads a workbook and moves on to the Design step.
+ */
+async function openDesignStep(page: Page, workbookBuffer: ArrayBuffer): Promise<void> {
+  await page.goto('/');
+  await pickContestWorkbook(page, workbookBuffer);
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByRole('heading', { name: 'Design Scoreboards' })).toBeVisible();
+}
+
+test('requires a contest title before the generate step', async ({ page }) => {
+  await openDesignStep(page, await createValidContestWorkbookBuffer());
+
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+  await expect(page.getByText('Enter a contest title to continue.')).toBeVisible();
+
+  await page.getByLabel('Contest Title').fill('My Contest');
+
+  await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled();
+});
+
+test('blocks the design step on a missing flag and clears it with a custom flag', async ({ page }) => {
+  await openDesignStep(page, await createValidContestWorkbookBuffer({ firstFlag: 'Custom/mine.png' }));
+  await page.getByLabel('Contest Title').fill('My Contest');
+
+  await expect(page.getByText(/Missing custom flag for Alpha: Custom\/mine\.png/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+
+  await page.getByLabel('Custom Flag Files').setInputFiles({
+    buffer: await readFile('src/assets/flags/World/is.png'),
+    mimeType: 'image/png',
+    name: 'mine.png',
+  });
+
+  await expect(page.getByText(/Missing custom flag/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled();
+});
+
+test('shows the live preview on the design step', async ({ page }) => {
+  await openDesignStep(page, await createValidContestWorkbookBuffer());
+  await page.getByLabel('Contest Title').fill('My Contest');
+
+  await expect(page.getByRole('img', { name: /Scoreboard after/ })).toBeVisible();
+});
+
+test('generates the scoreboards and downloads a ZIP with one PNG per voter', async ({ page }) => {
+  await openDesignStep(page, await createValidContestWorkbookBuffer());
+  await page.getByLabel('Contest Title').fill('My Contest');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Generate Scoreboards' }).click();
+
+  await expect(page.getByText('Ready to Download')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('Generated 2 scoreboards.')).toBeVisible();
+  await expect(page.getByRole('img', { name: /Scoreboard after/ })).toHaveCount(2);
 
   const downloadPromise = page.waitForEvent('download');
 
-  await page.getByRole('link', { name: 'Download ZIP' }).click();
+  await page.getByRole('link', { name: /Download ZIP/ }).click();
 
   const download = await downloadPromise;
-  const downloadPath = await download.path();
+  const archive = await JSZip.loadAsync(await readFile(await download.path()));
 
-  expect(download.suggestedFilename()).toBe('Contest 1988.zip');
-  expect(downloadPath).not.toBeNull();
-
-  if (downloadPath === null) {
-    throw new Error('Expected a downloaded ZIP file path.');
-  }
-
-  const zip = await JSZip.loadAsync(await readFile(downloadPath));
-
-  expect(Object.keys(zip.files).sort()).toEqual(['01 - Voter A.png', '02 - Voter B.png']);
+  expect(Object.keys(archive.files).sort()).toEqual(['01 - Voter A.png', '02 - Voter B.png']);
 });
 
-test('generates successfully with uploaded custom fonts', async ({ page }) => {
-  await page.goto('/');
-  const workbookBuffer = await createValidContestWorkbookBuffer();
-  const [baseFontBuffer, pointsFontBuffer] = await Promise.all([
-    readFile(bundledFontPath('ZillaSlab-Regular.otf')),
-    readFile(bundledFontPath('FiraSans-Regular.otf')),
-  ]);
+test('changes a color from the picker and resets it to the default', async ({ page }) => {
+  await openDesignStep(page, await createValidContestWorkbookBuffer());
 
-  await page.getByLabel('Contest Title').fill('Contest 1988');
-  await uploadContestWorkbook(page, workbookBuffer);
-  await page.getByRole('group', { name: 'Fonts' }).locator('input[type="file"]').nth(0).setInputFiles({
-    name: 'base.otf',
-    mimeType: 'font/otf',
-    buffer: baseFontBuffer,
-  });
-  await page.getByRole('group', { name: 'Fonts' }).locator('input[type="file"]').nth(1).setInputFiles({
-    name: 'points.otf',
-    mimeType: 'font/otf',
-    buffer: pointsFontBuffer,
-  });
+  await expect(page.getByRole('button', { name: 'Reset Main Color' })).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Generate' }).click();
+  await page.getByRole('button', { name: /^Main Color:/ }).click();
+  await page.getByRole('textbox', { name: 'Hex color value' }).fill('#112233');
+  await page.keyboard.press('Escape');
 
-  await expect(page.getByRole('link', { name: 'Download ZIP' })).toBeVisible({
-    timeout: 15000,
-  });
+  await expect(page.getByRole('button', { name: 'Main Color: #112233' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Reset Main Color' }).click();
+
+  await expect(page.getByRole('button', { name: 'Main Color: #2F292B' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reset Main Color' })).toHaveCount(0);
 });
 
-test('generates successfully with uploaded custom flag files', async ({ page }) => {
-  await page.goto('/');
-  const workbookBuffer = await createValidContestWorkbookBuffer({
-    firstFlag: 'Custom/A.png',
-  });
+test('lists the bundled flags and filters them with the search box', async ({ page }) => {
+  await page.goto('/#/flags');
 
-  await page.getByLabel('Contest Title').fill('Contest 1988');
-  await uploadContestWorkbook(page, workbookBuffer);
-  await page
-    .getByRole('group', { name: 'Flags' })
-    .locator('input[type="file"]')
-    .setInputFiles([
-      {
-        name: 'A.png',
-        mimeType: 'image/png',
-        buffer: TINY_PNG_BYTES,
-      },
-    ]);
+  await expect(page.getByRole('heading', { name: 'Bundled Flags' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Generate' }).click();
+  await page.getByRole('searchbox', { name: 'Search Flags' }).fill('Evergreen');
 
-  await expect(page.getByRole('link', { name: 'Download ZIP' })).toBeVisible({
-    timeout: 15000,
-  });
+  await expect(page.getByRole('tab', { name: 'ISC (1)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy ISC/Evergreen Lands.png' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Show details for Evergreen Lands' }).click();
+
+  await expect(page.getByRole('dialog', { name: 'Evergreen Lands' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('ISC/Evergreen Lands.png')).toBeVisible();
 });
 
-test('shows validation errors for malformed workbooks', async ({ page }) => {
+test('returns from the help page to the step the user left', async ({ page }) => {
   await page.goto('/');
-  const workbookBuffer = await createTooFewColumnsWorkbookBuffer();
+  await pickContestWorkbook(page, await createValidContestWorkbookBuffer());
+  await expect(page.getByRole('heading', { name: 'Review Contest' })).toBeVisible();
+  await page.getByRole('link', { name: 'Help', exact: true }).click();
+  await page.getByRole('link', { name: 'Back to Generator' }).click();
 
-  await page.getByLabel('Contest Title').fill('Contest 1988');
-  await uploadContestWorkbook(page, workbookBuffer);
-
-  await page.getByRole('button', { name: 'Generate' }).click();
-
-  await expect(page.getByText('Validation failed')).toBeVisible();
-  await expect(page.getByText('Excel sheet does not have enough columns.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Review Contest' })).toBeVisible();
 });
 
-test('shows missing bundled flag errors as blocking validation failures', async ({ page }) => {
-  await page.goto('/');
-  const workbookBuffer = await createValidContestWorkbookBuffer({
-    firstFlag: 'World/not-real.png',
-  });
+test('opens the matching Help section from a hint on the design step', async ({ page }) => {
+  await openDesignStep(page, await createValidContestWorkbookBuffer());
+  await page.getByRole('link', { name: 'See Help for details.' }).first().click();
 
-  await page.getByLabel('Contest Title').fill('Contest 1988');
-  await uploadContestWorkbook(page, workbookBuffer);
-
-  await page.getByRole('button', { name: 'Generate' }).click();
-
-  await expect(page.getByText('Validation Failed')).toBeVisible();
-  await expect(page.getByText('Missing bundled flag for Alpha: World/not-real.png')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
-});
-
-test('shows missing custom flag errors as blocking validation failures', async ({ page }) => {
-  await page.goto('/');
-  const workbookBuffer = await createValidContestWorkbookBuffer({
-    firstFlag: 'Custom/A.png',
-  });
-
-  await page.getByLabel('Contest Title').fill('Contest 1988');
-  await uploadContestWorkbook(page, workbookBuffer);
-
-  await page.getByRole('button', { name: 'Generate' }).click();
-
-  await expect(page.getByText('Validation Failed')).toBeVisible();
-  await expect(page.getByText('Missing custom flag for Alpha: Custom/A.png')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
-});
-
-test('shows duplicate custom flag upload errors as blocking validation failures', async ({ page }) => {
-  await page.goto('/');
-  const workbookBuffer = await createValidContestWorkbookBuffer();
-
-  await page.getByLabel('Contest Title').fill('Contest 1988');
-  await uploadContestWorkbook(page, workbookBuffer);
-  await page
-    .getByRole('group', { name: 'Flags' })
-    .locator('input[type="file"]')
-    .setInputFiles([
-      {
-        name: 'A.png',
-        mimeType: 'image/png',
-        buffer: TINY_PNG_BYTES,
-      },
-      {
-        name: 'A.png',
-        mimeType: 'image/png',
-        buffer: TINY_PNG_BYTES,
-      },
-    ]);
-
-  await page.getByRole('button', { name: 'Generate' }).click();
-
-  await expect(page.getByText('Validation Failed')).toBeVisible();
-  await expect(page.getByText('Duplicate uploaded custom flag file: Custom/A.png')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
-});
-
-test('rejects unsafe bundled flag references', async ({ page }) => {
-  await page.goto('/');
-  const workbookBuffer = await createValidContestWorkbookBuffer({
-    firstFlag: '../World/is.png',
-  });
-
-  await page.getByLabel('Contest Title').fill('Contest 1988');
-  await uploadContestWorkbook(page, workbookBuffer);
-
-  await page.getByRole('button', { name: 'Generate' }).click();
-
-  await expect(page.getByText('Validation Failed')).toBeVisible();
-  await expect(page.getByText('Invalid flag reference for Alpha: ../World/is.png')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
-});
-
-test('disables flag borders without clearing their value', async ({ page }) => {
-  await page.goto('/');
-
-  const includeFlags = page.getByRole('checkbox', { name: 'Include flags' });
-  const drawFlagBorders = page.getByRole('checkbox', {
-    name: 'Draw flag borders',
-  });
-
-  await expect(drawFlagBorders).toBeChecked();
-  await includeFlags.uncheck();
-
-  await expect(includeFlags).not.toBeChecked();
-  await expect(drawFlagBorders).toBeChecked();
-  await expect(drawFlagBorders).toBeDisabled();
-
-  await includeFlags.check();
-
-  await expect(drawFlagBorders).toBeChecked();
-  await expect(drawFlagBorders).toBeEnabled();
+  await expect(page).toHaveURL(/#\/help#flags$/);
+  await expect(page.getByRole('heading', { name: 'Flags', exact: true })).toBeInViewport();
 });

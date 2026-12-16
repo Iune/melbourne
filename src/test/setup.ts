@@ -23,6 +23,9 @@ if (typeof globalThis.ImageData === 'undefined') {
   });
 }
 
+// jsdom does not implement scrolling, so make it a no-op unless a test replaces it.
+Element.prototype.scrollIntoView = () => undefined;
+
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: (query: string) => ({

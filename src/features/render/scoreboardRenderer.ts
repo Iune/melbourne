@@ -21,6 +21,8 @@ export interface ScoreboardRenderConfig {
   displayFlagBorders: boolean;
   displayFlags: boolean;
   mainColor: string;
+  /** Overrides the output resolution multiplier; omit for full export quality. Smaller values suit previews. */
+  scalingRatio?: number;
   title: string;
 }
 
@@ -260,6 +262,7 @@ async function renderScoreboardPngWithCache(
     contestHeaderText,
     config.displayFlags,
     voterIndex,
+    config.scalingRatio,
   );
   const fonts = createScoreboardFonts(sizes.scalingRatio);
   const surface = CanvasKit.MakeSurface(sizes.width, sizes.height);

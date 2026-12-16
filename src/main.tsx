@@ -1,20 +1,11 @@
-import '@mantine/core/styles.css';
+import './index.css';
 
-import { createTheme, localStorageColorSchemeManager, MantineProvider } from '@mantine/core';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { HashRouter } from 'react-router';
 
 import { App } from './App';
-
-const theme = createTheme({
-  fontFamily: '"Google Sans Flex", "Google Sans", Arial, sans-serif',
-  headings: {
-    fontFamily: '"Google Sans Flex", "Google Sans", Arial, sans-serif',
-  },
-});
-const colorSchemeManager = localStorageColorSchemeManager({
-  key: 'melbourne-color-scheme',
-});
+import { TooltipProvider } from './components/ui/tooltip';
 
 const rootElement = document.getElementById('root');
 
@@ -22,10 +13,14 @@ if (!rootElement) {
   throw new Error('Unable to find root element');
 }
 
+// Hash routing keeps every step and page linkable on static hosts such as GitHub Pages, which cannot serve
+// client-side path routes on a refresh.
 createRoot(rootElement).render(
   <StrictMode>
-    <MantineProvider colorSchemeManager={colorSchemeManager} defaultColorScheme="dark" theme={theme}>
-      <App />
-    </MantineProvider>
+    <HashRouter>
+      <TooltipProvider>
+        <App />
+      </TooltipProvider>
+    </HashRouter>
   </StrictMode>,
 );

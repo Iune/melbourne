@@ -233,3 +233,20 @@ test('generates the scoreboards and downloads a ZIP with one PNG per voter', asy
 
   expect(Object.keys(archive.files).sort()).toEqual(['01 - Voter A.png', '02 - Voter B.png']);
 });
+
+test('changes a color from the picker and resets it to the default', async ({ page }) => {
+  await openDesignStep(page, await createValidContestWorkbookBuffer());
+
+  await expect(page.getByRole('button', { name: 'Reset Main Color' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: /^Main Color:/ }).click();
+  await page.getByRole('textbox', { name: 'Hex color value' }).fill('#112233');
+  await page.keyboard.press('Escape');
+
+  await expect(page.getByRole('button', { name: 'Main Color: #112233' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Reset Main Color' }).click();
+
+  await expect(page.getByRole('button', { name: 'Main Color: #2F292B' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reset Main Color' })).toHaveCount(0);
+});

@@ -1,4 +1,7 @@
+import { readFile } from 'node:fs/promises';
+
 import { expect, test, type Page } from '@playwright/test';
+import JSZip from 'jszip';
 
 import { createGrid } from '../../src/test/contestFixtures';
 import {
@@ -164,4 +167,69 @@ test('moves a disqualifying voter to the front of the voting order', async ({ pa
   await page.getByRole('radio', { name: 'At the Front' }).click();
 
   await expect(page.getByRole('columnheader').nth(2)).toHaveText('V3');
+});
+
+/**
+ * Uploads a workbook and moves on to the Design step.
+ */
+async function openDesignStep(page: Page, workbookBuffer: ArrayBuffer): Promise<void> {
+  await page.goto('/');
+  await pickContestWorkbook(page, workbookBuffer);
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByRole('heading', { name: 'Design Your Scoreboard' })).toBeVisible();
+}
+
+test('requires a contest title before the generate step', async ({ page }) => {
+  await openDesignStep(page, await createValidContestWorkbookBuffer());
+
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+  await expect(page.getByText('Enter a contest title to continue.')).toBeVisible();
+
+  await page.getByLabel('Contest Title').fill('My Contest');
+
+  await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled();
+});
+
+test('blocks the design step on a missing flag and clears it with a custom flag', async ({ page }) => {
+  await openDesignStep(page, await createValidContestWorkbookBuffer({ firstFlag: 'Custom/mine.png' }));
+  await page.getByLabel('Contest Title').fill('My Contest');
+
+  await expect(page.getByText(/Missing custom flag for Alpha: Custom\/mine\.png/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+
+  await page.getByLabel('Custom Flag Files').setInputFiles({
+    buffer: await readFile('src/assets/flags/World/is.png'),
+    mimeType: 'image/png',
+    name: 'mine.png',
+  });
+
+  await expect(page.getByText(/Missing custom flag/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled();
+});
+
+test('shows the live preview on the design step', async ({ page }) => {
+  await openDesignStep(page, await createValidContestWorkbookBuffer());
+  await page.getByLabel('Contest Title').fill('My Contest');
+
+  await expect(page.getByRole('img', { name: /Scoreboard after/ })).toBeVisible();
+});
+
+test('generates the scoreboards and downloads a ZIP with one PNG per voter', async ({ page }) => {
+  await openDesignStep(page, await createValidContestWorkbookBuffer());
+  await page.getByLabel('Contest Title').fill('My Contest');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Generate Scoreboards' }).click();
+
+  await expect(page.getByText('Ready to Download')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('Generated 2 scoreboards.')).toBeVisible();
+  await expect(page.getByRole('img', { name: /Scoreboard after/ })).toHaveCount(2);
+
+  const downloadPromise = page.waitForEvent('download');
+
+  await page.getByRole('link', { name: /Download ZIP/ }).click();
+
+  const download = await downloadPromise;
+  const archive = await JSZip.loadAsync(await readFile(await download.path()));
+
+  expect(Object.keys(archive.files).sort()).toEqual(['01 - Voter A.png', '02 - Voter B.png']);
 });

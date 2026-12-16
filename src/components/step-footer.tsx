@@ -45,7 +45,7 @@ export function StepFooter({ backDisabled = false, nextDisabled = false, nextHin
       {hasNext ? (
         <div className="flex items-center gap-3">
           {nextDisabled && nextHint !== undefined ? (
-            <span className="text-xs text-muted-foreground">{nextHint}</span>
+            <span className="text-sm text-muted-foreground">{nextHint}</span>
           ) : null}
           <Button
             disabled={nextDisabled}

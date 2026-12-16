@@ -163,7 +163,7 @@ describe('ReviewStep', () => {
     const user = await renderReviewStep(await createValidContestWorkbookBuffer());
 
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByRole('heading', { name: 'Design Your Scoreboard' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Design Scoreboards' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('heading', { name: 'Review Contest' })).toBeInTheDocument();

@@ -114,7 +114,7 @@ function ResultsTable({ contest }: { contest: ContestData }) {
  * Renders step 2 of the wizard: check how the spreadsheet was read, choose the voting order, and eyeball the results.
  *
  * The voting order controls sit beside the final results they affect. Only the options that apply to the chosen mode
- * are shown, and all body text uses the compact `text-xs` size of the Mira style.
+ * are shown, and labels and table cells use the compact `text-xs` size of the Mira style, while explanations use `text-sm`.
  */
 export function ReviewStep() {
   const { contest, hasCountColumn, rerollShuffle, setHasCountColumn, updateVotingOrder, votingOrder } = useWizard();
@@ -152,13 +152,13 @@ export function ReviewStep() {
             />
             <Label htmlFor="has-count-column">Spreadsheet Has a Count Column</Label>
           </div>
-          <p className="text-xs/relaxed text-muted-foreground">
+          <p className="text-sm/relaxed text-muted-foreground">
             {pluralize(contest.numEntries, 'entry', 'entries')} · {pluralize(contest.numVoters, 'voter')}
           </p>
         </div>
         <button
           aria-expanded={isCountNoteOpen}
-          className="w-fit text-xs text-primary underline underline-offset-4 hover:text-primary/80 sm:hidden"
+          className="w-fit text-sm text-primary underline underline-offset-4 hover:text-primary/80 sm:hidden"
           onClick={() => {
             setIsCountNoteOpen((open) => !open);
           }}
@@ -166,13 +166,13 @@ export function ReviewStep() {
         >
           {isCountNoteOpen ? 'Hide Details' : 'About This Guess'}
         </button>
-        <p className={`text-xs/relaxed text-muted-foreground ${isCountNoteOpen ? '' : 'max-sm:hidden'}`}>
+        <p className={`text-sm/relaxed text-muted-foreground ${isCountNoteOpen ? '' : 'max-sm:hidden'}`}>
           The 7th column holds each entry’s number of voters, so voters start at column 8. We guessed this from your
           data; change it if the voters look wrong.
         </p>
         {countError === null ? null : (
           <Alert variant="destructive">
-            <AlertDescription>{countError}</AlertDescription>
+            <AlertDescription className="text-sm/relaxed">{countError}</AlertDescription>
           </Alert>
         )}
       </div>
@@ -188,7 +188,7 @@ export function ReviewStep() {
           <Card>
             <CardHeader>
               <CardTitle>Voting Order</CardTitle>
-              <CardDescription>
+              <CardDescription className="text-sm/relaxed">
                 {leadsAfter === null
                   ? 'The order the voters are read in.'
                   : `The winner takes the lead for good after voter ${String(leadsAfter)} of ${String(contest.numVoters)}.`}
@@ -218,7 +218,7 @@ export function ReviewStep() {
                     </ToggleGroupItem>
                   ))}
                 </ToggleGroup>
-                <p className="text-xs/relaxed text-muted-foreground">{selectedMode?.description}</p>
+                <p className="text-sm/relaxed text-muted-foreground">{selectedMode?.description}</p>
               </div>
 
               {votingOrder.mode === 'shuffle' ? (
@@ -260,7 +260,7 @@ export function ReviewStep() {
                       </div>
                     ))}
                   </RadioGroup>
-                  <p className="text-xs/relaxed text-muted-foreground">
+                  <p className="text-sm/relaxed text-muted-foreground">
                     When the voters whose columns disqualify an entry are read.
                   </p>
                 </div>
@@ -268,7 +268,7 @@ export function ReviewStep() {
             </CardContent>
             <div className="mx-4 border-t" />
             <CardContent className="flex flex-col gap-3">
-              <p className="text-xs/relaxed text-muted-foreground">
+              <p className="text-sm/relaxed text-muted-foreground">
                 Entries are ranked by their final points. Voters are shown in the order they will be read.
               </p>
               <ResultsTable contest={contest} />

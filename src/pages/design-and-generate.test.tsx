@@ -58,7 +58,7 @@ async function renderDesignStep(workbook?: ArrayBuffer) {
   );
   await screen.findByRole('heading', { name: 'Review Contest' });
   await user.click(screen.getByRole('button', { name: 'Next' }));
-  await screen.findByRole('heading', { name: 'Design Your Scoreboard' });
+  await screen.findByRole('heading', { name: 'Design Scoreboards' });
 
   return user;
 }
@@ -171,6 +171,14 @@ describe('Design step', () => {
 
     expect(borders).toBeDisabled();
     expect(borders).toBeChecked();
+  });
+
+  it('links each hint to the matching section of the Help page', async () => {
+    await renderDesignStep();
+
+    const links = screen.getAllByRole('link', { name: 'See Help for details.' });
+
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/help#flags', '/help#fonts', '/help#fonts']);
   });
 
   it('sets the page title to the current step', async () => {
@@ -291,7 +299,7 @@ describe('Generate step', () => {
     await user.click(within(progress).getByRole('button', { name: /design/i }));
     await user.click(screen.getByRole('button', { name: 'Stop and Leave' }));
 
-    expect(await screen.findByRole('heading', { name: 'Design Your Scoreboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Design Scoreboards' })).toBeInTheDocument();
     expect(generation.cancel).toHaveBeenCalled();
   });
 

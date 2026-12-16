@@ -69,7 +69,10 @@ export function UploadStep() {
         </h1>
         <p className="text-sm text-muted-foreground">
           Choose the Excel spreadsheet with your entries and votes. Not sure about the format? See the{' '}
-          <Link className="text-primary underline underline-offset-4 hover:text-primary/80" to="/help">
+          <Link
+            className="text-primary underline underline-offset-4 hover:text-primary/80"
+            to={{ hash: '#input-file-format', pathname: '/help' }}
+          >
             Help page
           </Link>
           .
@@ -83,7 +86,7 @@ export function UploadStep() {
               <HugeiconsIcon aria-hidden className="size-6" icon={CheckmarkCircle02Icon} />
               <div>
                 <p className="text-sm font-medium">{contestFile.name}</p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {pluralize(contest.numEntries, 'entry', 'entries')} · {pluralize(contest.numVoters, 'voter')}
                 </p>
               </div>
@@ -106,7 +109,7 @@ export function UploadStep() {
       {errors.length > 0 ? (
         <Alert variant="destructive">
           <AlertTitle>We Couldn’t Use That File</AlertTitle>
-          <AlertDescription>
+          <AlertDescription className="text-sm/relaxed">
             <ul className="list-disc pl-4">
               {errors.map((error) => (
                 <li key={error.message}>{error.message}</li>

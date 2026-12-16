@@ -19,7 +19,7 @@ import { useWizard } from '@/features/wizard/wizardContext';
  */
 function HelpLink() {
   return (
-    <Link className="underline underline-offset-4 hover:text-foreground" to="/help">
+    <Link className="text-primary underline underline-offset-4 hover:text-primary/80" to="/help">
       See Help for details.
     </Link>
   );

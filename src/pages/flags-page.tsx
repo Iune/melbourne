@@ -173,7 +173,7 @@ export function FlagsPage() {
         </h1>
         <p className="text-sm text-muted-foreground">
           Put a flag’s reference in your spreadsheet’s flag column. For your own images, see{' '}
-          <Link className="text-foreground underline underline-offset-2" to="/help">
+          <Link className="text-primary underline underline-offset-2 hover:text-primary/80" to="/help">
             Help
           </Link>
           .

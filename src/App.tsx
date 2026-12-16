@@ -2,7 +2,8 @@ import { Navigate, Route, Routes } from 'react-router';
 
 import { AppHeader } from '@/components/app-header';
 import { WizardProvider } from '@/features/wizard/WizardProvider';
-import { PlaceholderPage } from '@/pages/placeholder-page';
+import { FlagsPage } from '@/pages/flags-page';
+import { HelpPage } from '@/pages/help-page';
 import { WizardPage } from '@/pages/wizard-page';
 
 /**
@@ -19,16 +20,8 @@ export function App() {
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-8">
           <Routes>
             <Route element={<WizardPage />} path="/" />
-            <Route
-              element={<PlaceholderPage description="How to prepare your spreadsheet." title="Help" />}
-              path="/help"
-            />
-            <Route
-              element={
-                <PlaceholderPage description="The flag packs you can use in your spreadsheet." title="Bundled Flags" />
-              }
-              path="/flags"
-            />
+            <Route element={<HelpPage />} path="/help" />
+            <Route element={<FlagsPage />} path="/flags" />
             <Route element={<Navigate replace to="/" />} path="*" />
           </Routes>
         </main>

@@ -250,3 +250,29 @@ test('changes a color from the picker and resets it to the default', async ({ pa
   await expect(page.getByRole('button', { name: 'Main Color: #2F292B' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reset Main Color' })).toHaveCount(0);
 });
+
+test('lists the bundled flags and filters them with the search box', async ({ page }) => {
+  await page.goto('/#/flags');
+
+  await expect(page.getByRole('heading', { name: 'Bundled Flags' })).toBeVisible();
+
+  await page.getByRole('searchbox', { name: 'Search Flags' }).fill('Evergreen');
+
+  await expect(page.getByRole('tab', { name: 'ISC (1)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy ISC/Evergreen Lands.png' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Show details for Evergreen Lands' }).click();
+
+  await expect(page.getByRole('dialog', { name: 'Evergreen Lands' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('ISC/Evergreen Lands.png')).toBeVisible();
+});
+
+test('returns from the help page to the step the user left', async ({ page }) => {
+  await page.goto('/');
+  await pickContestWorkbook(page, await createValidContestWorkbookBuffer());
+  await expect(page.getByRole('heading', { name: 'Review Contest' })).toBeVisible();
+  await page.getByRole('link', { name: 'Help', exact: true }).click();
+  await page.getByRole('link', { name: 'Back to Generator' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Review Contest' })).toBeVisible();
+});

@@ -35,7 +35,7 @@ export function AppHeader() {
   return (
     <header className="border-b">
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4">
-        <Link className="text-lg font-bold tracking-tight text-primary" to="/">
+        <Link className="text-lg font-bold tracking-tight text-primary transition-colors hover:text-primary/80" to="/">
           Melbourne<span className="max-sm:hidden"> Scoreboard Generator</span>
         </Link>
         <nav aria-label="Site" className="flex items-center gap-1">

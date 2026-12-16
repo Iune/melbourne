@@ -34,6 +34,66 @@ function createErrorResult(messages: string[]): ContestParseResult {
 }
 
 /**
+ * Flattens any ExcelJS cell value into the text a person sees in that cell.
+ *
+ * Excel stores formatted text as rich-text pieces and linked text as a hyperlink wrapping its text (which can itself
+ * be rich text), and a formula as its formula plus the value it last calculated. Only the visible text matters here.
+ *
+ * @param value The raw value of one cell.
+ * @returns The visible text, or an empty string for an empty cell or a value with no text.
+ */
+function flattenCellValue(value: ExcelJS.CellValue): string {
+  if (value === null || value === undefined) {
+    return '';
+  }
+
+  if (typeof value === 'string') {
+    return value;
+  }
+
+  if (typeof value === 'number' || typeof value === 'boolean') {
+    return String(value);
+  }
+
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+
+  if ('richText' in value) {
+    return value.richText.map((piece) => piece.text).join('');
+  }
+
+  if ('hyperlink' in value) {
+    return flattenCellValue(value.text as ExcelJS.CellValue);
+  }
+
+  if ('formula' in value || 'sharedFormula' in value) {
+    return flattenCellValue((value.result ?? null) as ExcelJS.CellValue);
+  }
+
+  if ('error' in value) {
+    return value.error;
+  }
+
+  return '';
+}
+
+/**
+ * Reads one cell as trimmed text.
+ *
+ * ExcelJS's own `text` is used when it is a string. It is not always one: a hyperlink whose text is formatted gives
+ * back the rich-text object instead, so those cells are flattened from their raw value.
+ *
+ * @param cell The worksheet cell to read.
+ * @returns The cell's visible text with surrounding whitespace removed.
+ */
+function readCellText(cell: ExcelJS.Cell): string {
+  const text: unknown = cell.text;
+
+  return (typeof text === 'string' ? text : flattenCellValue(cell.value)).trim();
+}
+
+/**
  * Reads the first worksheet of a workbook into a plain grid of trimmed cell text.
  *
  * Reading is kept separate from interpreting so the same grid can be re-read cheaply when the user changes how it
@@ -67,7 +127,7 @@ export async function readContestGrid(fileContents: ArrayBuffer): Promise<Contes
     const cells: string[] = [];
 
     for (let columnNumber = 1; columnNumber <= totalColumns; columnNumber += 1) {
-      cells.push(row.getCell(columnNumber).text.trim());
+      cells.push(readCellText(row.getCell(columnNumber)));
     }
 
     grid.push(cells);

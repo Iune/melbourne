@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TooltipProvider } from '@/components/ui/tooltip';
 
@@ -23,7 +23,7 @@ async function renderReviewStep(workbook: ArrayBuffer) {
     </MemoryRouter>,
   );
   await user.upload(screen.getByLabelText('Contest File'), new File([workbook], 'contest.xlsx'));
-  await screen.findByRole('heading', { name: 'Review Results' });
+  await screen.findByRole('heading', { name: 'Review Contest' });
 
   return user;
 }
@@ -54,6 +54,10 @@ function createDqWorkbook(): Promise<ArrayBuffer> {
 }
 
 describe('ReviewStep', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('shows the results and every entry’s votes', async () => {
     await renderReviewStep(await createValidContestWorkbookBuffer());
 
@@ -145,10 +149,23 @@ describe('ReviewStep', () => {
     expect(readVoterHeaders()).toEqual(['V1', 'V2', 'V3', 'V4']);
   });
 
-  it('links back to the upload step and on to the design step', async () => {
-    await renderReviewStep(await createValidContestWorkbookBuffer());
+  it('moves on to the design step and back again', async () => {
+    // The design step starts a preview worker, which jsdom does not provide.
+    vi.stubGlobal(
+      'Worker',
+      class {
+        onmessage = null;
+        postMessage() {}
+        terminate() {}
+      },
+    );
 
-    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: 'Next' })).toHaveAttribute('href', '/design');
+    const user = await renderReviewStep(await createValidContestWorkbookBuffer());
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('heading', { name: 'Design Your Scoreboard' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('heading', { name: 'Review Contest' })).toBeInTheDocument();
   });
 });

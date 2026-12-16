@@ -46,7 +46,7 @@ test('loads the app shell on the upload step', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Flags' })).toHaveAttribute('href', '#/flags');
   await expect(page.getByRole('heading', { name: 'Upload Your Contest File' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Progress' }).getByRole('listitem')).toHaveCount(4);
-  await expect(page.getByRole('button', { name: /review results/i })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
 });
 
 test('links the format hint on the upload step to the Help page', async ({ page }) => {
@@ -68,10 +68,9 @@ test('moves to the review step after picking a valid workbook', async ({ page })
   await page.goto('/');
   await pickContestWorkbook(page, await createValidContestWorkbookBuffer());
 
-  await expect(page).toHaveURL(/#\/review$/);
-  await expect(page.getByRole('heading', { name: 'Review Results' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Review Contest' })).toBeVisible();
   await expect(
-    page.getByRole('navigation', { name: 'Progress' }).getByRole('link', { name: /review/i }),
+    page.getByRole('navigation', { name: 'Progress' }).getByRole('button', { name: /review/i }),
   ).toHaveAttribute('aria-current', 'step');
 });
 
@@ -79,8 +78,7 @@ test('accepts a workbook dropped onto the dropzone', async ({ page }) => {
   await page.goto('/');
   await dropContestWorkbook(page, await createValidContestWorkbookBuffer());
 
-  await expect(page).toHaveURL(/#\/review$/);
-  await expect(page.getByRole('heading', { name: 'Review Results' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Review Contest' })).toBeVisible();
 });
 
 test('shows an error and stays on the upload step for a structurally invalid workbook', async ({ page }) => {
@@ -103,7 +101,7 @@ test('rejects a file that is not an .xlsx workbook', async ({ page }) => {
   await expect(page.getByText(/contest\.csv.*not an \.xlsx file/)).toBeVisible();
 });
 
-test('sends a later step back to the upload step when no workbook is loaded', async ({ page }) => {
+test('ignores the old step URLs and starts on the upload step', async ({ page }) => {
   await page.goto('/#/design');
 
   await expect(page.getByRole('heading', { name: 'Upload Your Contest File' })).toBeVisible();
@@ -112,12 +110,9 @@ test('sends a later step back to the upload step when no workbook is loaded', as
 test('lets the user move back to the upload step and replace the loaded file', async ({ page }) => {
   await page.goto('/');
   await pickContestWorkbook(page, await createValidContestWorkbookBuffer(), 'fsc-287.xlsx');
-  await expect(page.getByRole('heading', { name: 'Review Results' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Review Contest' })).toBeVisible();
 
-  await page
-    .getByRole('button', { name: /back/i })
-    .or(page.getByRole('link', { name: /back/i }))
-    .click();
+  await page.getByRole('button', { name: 'Back' }).click();
 
   await expect(page.getByText('fsc-287.xlsx')).toBeVisible();
 

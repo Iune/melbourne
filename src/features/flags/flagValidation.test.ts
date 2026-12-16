@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ContestData } from '../contest/contestTypes';
-import { validateFlagReferences } from './flagValidation';
+import { validateFlagReferences, validateFlagsForDesign } from './flagValidation';
 
 /**
  * Creates a minimal contest object for flag validation tests.
@@ -103,5 +103,26 @@ describe('validateFlagReferences', () => {
         message: 'Duplicate uploaded custom flag file: Custom/A.png',
       },
     ]);
+  });
+});
+
+describe('validateFlagsForDesign', () => {
+  it('checks the flag column when flags are included', () => {
+    const errors = validateFlagsForDesign(createContestWithFlags(['', 'World/not-real.png']), true);
+
+    expect(errors.map((error) => error.message)).toEqual([
+      'Invalid flag reference for Country 1: (empty)',
+      'Missing bundled flag for Country 2: World/not-real.png',
+    ]);
+  });
+
+  it('skips the flag column when flags are not included', () => {
+    expect(validateFlagsForDesign(createContestWithFlags(['', 'World/not-real.png', '/bogus']), false)).toEqual([]);
+  });
+
+  it('ignores uploaded custom flags when flags are not included', () => {
+    const duplicates = [createCustomFlagFile('A.png'), createCustomFlagFile('A.png')];
+
+    expect(validateFlagsForDesign(createContestWithFlags(['Custom/B.png']), false, duplicates)).toEqual([]);
   });
 });

@@ -147,6 +147,28 @@ describe('Design step', () => {
     expect(screen.getByText('Fix the flag problems to continue.')).toBeInTheDocument();
   });
 
+  it('skips the flag check while flags are turned off', async () => {
+    const user = await renderDesignStep(
+      await createValidContestWorkbookBuffer({ firstFlag: '', secondFlag: 'World/not-a-flag.png' }),
+    );
+
+    await user.type(screen.getByLabelText(/Contest Title/), 'My Contest');
+
+    expect(screen.getByText('2 Flags Need Attention')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+
+    await user.click(screen.getByRole('switch', { name: 'Include Flags' }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText('Fix the flag problems below to see the preview.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+
+    await user.click(screen.getByRole('switch', { name: 'Include Flags' }));
+
+    expect(screen.getByText('2 Flags Need Attention')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+
   it('accepts a custom flag that a Custom/ reference points to', async () => {
     const user = await renderDesignStep(await createValidContestWorkbookBuffer({ firstFlag: 'Custom/mine.png' }));
 

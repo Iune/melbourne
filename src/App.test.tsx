@@ -11,9 +11,9 @@ import { createTooFewColumnsWorkbookBuffer, createValidContestWorkbookBuffer } f
 /**
  * Renders the app at a route, wrapped the same way `main.tsx` wraps it.
  */
-function renderApp(initialPath = '/') {
+function renderApp(initialEntry: string | { pathname: string; state: unknown } = '/') {
   return render(
-    <MemoryRouter initialEntries={[initialPath]}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <TooltipProvider>
         <App />
       </TooltipProvider>
@@ -40,7 +40,7 @@ describe('App shell', () => {
     const progress = screen.getByRole('navigation', { name: 'Progress' });
 
     expect(within(progress).getAllByRole('listitem')).toHaveLength(4);
-    expect(within(progress).getByRole('link', { name: /upload/i })).toHaveAttribute('aria-current', 'step');
+    expect(within(progress).getByRole('button', { name: /upload/i })).toHaveAttribute('aria-current', 'step');
   });
 
   it('links the format hint on the first step to the Help page', async () => {
@@ -57,12 +57,12 @@ describe('App shell', () => {
 
     const progress = screen.getByRole('navigation', { name: 'Progress' });
 
-    expect(within(progress).queryByRole('link', { name: /review/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /review results/i })).toBeDisabled();
+    expect(within(progress).queryByRole('button', { name: /review/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 
-  it('sends later steps back to the upload step when no spreadsheet is loaded', () => {
-    renderApp('/design');
+  it('stays on the upload step when history asks for a later step but no spreadsheet is loaded', () => {
+    renderApp({ pathname: '/', state: { step: 2 } });
 
     expect(screen.getByRole('heading', { name: 'Upload Your Contest File' })).toBeInTheDocument();
   });
@@ -82,13 +82,13 @@ describe('Upload step', () => {
     renderApp();
     await user.upload(screen.getByLabelText('Contest File'), await createContestFile());
 
-    expect(await screen.findByRole('heading', { name: 'Review Results' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Review Contest' })).toBeInTheDocument();
 
     const progress = screen.getByRole('navigation', { name: 'Progress' });
 
-    expect(within(progress).getByRole('link', { name: /review/i })).toHaveAttribute('aria-current', 'step');
-    expect(within(progress).getByRole('link', { name: /upload/i })).toBeInTheDocument();
-    expect(within(progress).getByRole('link', { name: /generate/i })).toBeInTheDocument();
+    expect(within(progress).getByRole('button', { name: /review/i })).toHaveAttribute('aria-current', 'step');
+    expect(within(progress).getByRole('button', { name: /upload/i })).toBeInTheDocument();
+    expect(within(progress).queryByRole('button', { name: /generate/i })).not.toBeInTheDocument();
   });
 
   it('accepts a spreadsheet dropped onto the dropzone', async () => {
@@ -98,7 +98,7 @@ describe('Upload step', () => {
       dataTransfer: { files: [await createContestFile()] },
     });
 
-    expect(await screen.findByRole('heading', { name: 'Review Results' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Review Contest' })).toBeInTheDocument();
   });
 
   it('shows one row per problem when a file is rejected and stays on the step', async () => {
@@ -107,10 +107,10 @@ describe('Upload step', () => {
     renderApp();
     await user.upload(screen.getByLabelText('Contest File'), new File(['a,b'], 'contest.csv'));
 
-    const table = await screen.findByRole('table');
+    const alert = await screen.findByRole('alert');
 
-    expect(within(table).getAllByRole('row')).toHaveLength(2);
-    expect(within(table).getByText(/contest\.csv/)).toBeInTheDocument();
+    expect(within(alert).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(alert).getByText(/contest\.csv/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Upload Your Contest File' })).toBeInTheDocument();
   });
 
@@ -131,11 +131,11 @@ describe('Upload step', () => {
 
     renderApp();
     await user.upload(screen.getByLabelText('Contest File'), new File(['a,b'], 'contest.csv'));
-    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
 
     await user.upload(screen.getByLabelText('Contest File'), await createContestFile());
 
-    expect(await screen.findByRole('heading', { name: 'Review Results' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Review Contest' })).toBeInTheDocument();
   });
 
   it('shows the loaded file when returning to the first step and lets the user replace it', async () => {
@@ -143,15 +143,15 @@ describe('Upload step', () => {
 
     renderApp();
     await user.upload(screen.getByLabelText('Contest File'), await createContestFile('fsc-287.xlsx'));
-    await screen.findByRole('heading', { name: 'Review Results' });
+    await screen.findByRole('heading', { name: 'Review Contest' });
 
     await user.click(
-      within(screen.getByRole('navigation', { name: 'Progress' })).getByRole('link', { name: /upload/i }),
+      within(screen.getByRole('navigation', { name: 'Progress' })).getByRole('button', { name: /upload/i }),
     );
 
     expect(screen.getByText('fsc-287.xlsx')).toBeInTheDocument();
-    expect(screen.getByText(/entries · .* voters/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /review results/i })).toHaveAttribute('href', '/review');
+    expect(screen.getByText(/entr(y|ies) · \d+ voters?/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
 
     await user.click(screen.getByRole('button', { name: 'Replace File' }));
 

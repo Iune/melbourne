@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { DEFAULT_ACCENT_COLOR, DEFAULT_MAIN_COLOR } from '@/features/design/designSettings';
-import { validateFlagReferences } from '@/features/flags/flagValidation';
+import { validateFlagsForDesign } from '@/features/flags/flagValidation';
 import { useWizard } from '@/features/wizard/wizardContext';
 
 /**
@@ -39,8 +39,8 @@ function HelpLink({ section }: { section: 'flags' | 'fonts' }) {
 export function DesignStep() {
   const { contest, design, updateDesign } = useWizard();
   const flagErrors = useMemo(
-    () => (contest === null ? [] : validateFlagReferences(contest, design.customFlagFiles)),
-    [contest, design.customFlagFiles],
+    () => (contest === null ? [] : validateFlagsForDesign(contest, design.includeFlags, design.customFlagFiles)),
+    [contest, design.customFlagFiles, design.includeFlags],
   );
 
   const [hasLeftTitle, setHasLeftTitle] = useState(false);

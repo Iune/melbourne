@@ -207,6 +207,22 @@ test('blocks the design step on a missing flag and clears it with a custom flag'
   await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled();
 });
 
+test('skips the flag check when flags are turned off', async ({ page }) => {
+  await openDesignStep(
+    page,
+    await createValidContestWorkbookBuffer({ firstFlag: '', secondFlag: 'World/not-a-flag.png' }),
+  );
+  await page.getByLabel('Contest Title').fill('My Contest');
+
+  await expect(page.getByText('2 Flags Need Attention')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+
+  await page.getByRole('switch', { name: 'Include Flags' }).click();
+
+  await expect(page.getByText('2 Flags Need Attention')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled();
+});
+
 test('shows the live preview on the design step', async ({ page }) => {
   await openDesignStep(page, await createValidContestWorkbookBuffer());
   await page.getByLabel('Contest Title').fill('My Contest');

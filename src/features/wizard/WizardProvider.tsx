@@ -5,7 +5,7 @@ import { interpretContestGrid } from '../contest/contestParser';
 import type { ContestGrid } from '../contest/contestTypes';
 import { DEFAULT_DESIGN_SETTINGS, type DesignSettings } from '../design/designSettings';
 import { DEFAULT_VOTING_ORDER_OPTIONS, orderContest, type VotingOrderOptions } from '../contest/votingOrder';
-import { validateFlagReferences } from '../flags/flagValidation';
+import { validateFlagsForDesign } from '../flags/flagValidation';
 import { WizardContext, type WizardContextValue } from './wizardContext';
 import { getFurthestReachableStepIndex, UPLOAD_STEP_INDEX } from './wizardSteps';
 
@@ -44,8 +44,8 @@ export function WizardProvider({ children }: { children: ReactNode }) {
     () =>
       contest !== null &&
       design.title.trim() !== '' &&
-      validateFlagReferences(contest, design.customFlagFiles).length === 0,
-    [contest, design.customFlagFiles, design.title],
+      validateFlagsForDesign(contest, design.includeFlags, design.customFlagFiles).length === 0,
+    [contest, design.customFlagFiles, design.includeFlags, design.title],
   );
   const furthestStepIndex = getFurthestReachableStepIndex({
     hasContest: contest !== null,

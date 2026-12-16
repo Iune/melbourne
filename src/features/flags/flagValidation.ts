@@ -45,3 +45,22 @@ export function validateFlagReferences(contest: ContestData, customFlagFiles: Fi
 
   return errors;
 }
+
+/**
+ * Validates flag references only when the scoreboards will actually show flags.
+ *
+ * With flags turned off nothing is drawn from the flag column, so it may be blank or hold anything, such as in a
+ * contest that is not about countries, and uploaded custom flags are not used either.
+ *
+ * @param contest The parsed contest data whose entry flag references may need checking.
+ * @param includeFlags Whether the scoreboards include flags.
+ * @param customFlagFiles The currently selected custom flag upload files, if any.
+ * @returns The blocking validation errors, or an empty list when flags are turned off.
+ */
+export function validateFlagsForDesign(
+  contest: ContestData,
+  includeFlags: boolean,
+  customFlagFiles: File[] = [],
+): ContestParseError[] {
+  return includeFlags ? validateFlagReferences(contest, customFlagFiles) : [];
+}

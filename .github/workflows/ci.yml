@@ -15,7 +15,7 @@ permissions:
 jobs:
   checks:
     name: Format, lint, typecheck, unit tests, build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -41,7 +41,9 @@ jobs:
 
   e2e:
     name: End-to-end (all browsers, production build)
-    runs-on: ubuntu-latest
+    # Pinned because `ubuntu-latest` now points at an Ubuntu release that Playwright cannot install browsers on.
+    # Move to a newer release once Playwright supports it.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

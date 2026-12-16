@@ -15,11 +15,16 @@ import { validateFlagReferences } from '@/features/flags/flagValidation';
 import { useWizard } from '@/features/wizard/wizardContext';
 
 /**
- * A short link to the Help page, appended to hints about custom flags and fonts.
+ * A short link to the matching section of the Help page, appended to hints about custom flags and fonts.
+ *
+ * @param props.section The Help section the link opens.
  */
-function HelpLink() {
+function HelpLink({ section }: { section: 'flags' | 'fonts' }) {
   return (
-    <Link className="text-primary underline underline-offset-4 hover:text-primary/80" to="/help">
+    <Link
+      className="text-primary underline underline-offset-4 hover:text-primary/80"
+      to={{ hash: `#${section}`, pathname: '/help' }}
+    >
       See Help for details.
     </Link>
   );
@@ -51,7 +56,7 @@ export function DesignStep() {
     <section aria-labelledby="design-heading" className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight" id="design-heading">
-          Design Your Scoreboard
+          Design Scoreboards
         </h1>
         <p className="text-sm text-muted-foreground">Pick the title, colors, flags and fonts.</p>
       </div>
@@ -83,7 +88,7 @@ export function DesignStep() {
                   placeholder="Shown at the top of each scoreboard"
                   value={design.title}
                 />
-                {showTitleError ? <p className="text-xs text-destructive">A title is required to continue.</p> : null}
+                {showTitleError ? <p className="text-sm text-destructive">A title is required to continue.</p> : null}
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <ColorField
@@ -141,7 +146,7 @@ export function DesignStep() {
                 description={
                   <>
                     PNG or JPG files, referenced as <code className="font-mono">Custom/filename</code> in your
-                    spreadsheet. <HelpLink />
+                    spreadsheet. <HelpLink section="flags" />
                   </>
                 }
                 files={design.customFlagFiles}
@@ -163,7 +168,7 @@ export function DesignStep() {
                 accept=".ttf,.otf"
                 description={
                   <>
-                    Used for names and titles. <HelpLink />
+                    Used for names and titles. <HelpLink section="fonts" />
                   </>
                 }
                 files={design.baseFontFile === null ? [] : [design.baseFontFile]}
@@ -176,7 +181,7 @@ export function DesignStep() {
                 accept=".ttf,.otf"
                 description={
                   <>
-                    Used for the points. <HelpLink />
+                    Used for the points. <HelpLink section="fonts" />
                   </>
                 }
                 files={design.pointsFontFile === null ? [] : [design.pointsFontFile]}
@@ -205,7 +210,7 @@ export function DesignStep() {
           <AlertTitle>
             {flagErrors.length === 1 ? 'A Flag Needs Attention' : `${String(flagErrors.length)} Flags Need Attention`}
           </AlertTitle>
-          <AlertDescription>
+          <AlertDescription className="text-sm/relaxed">
             <ul className="list-disc pl-4">
               {flagErrors.map((error) => (
                 <li key={error.message}>{error.message}</li>

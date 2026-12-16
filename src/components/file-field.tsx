@@ -59,7 +59,7 @@ export function FileField({ accept, description, files, label, multiple = false,
           {files.length === 1 ? files[0].name : `${String(files.length)} files selected`}
         </p>
       )}
-      <p className="text-xs/relaxed text-muted-foreground">{description}</p>
+      <p className="text-sm/relaxed text-muted-foreground">{description}</p>
     </div>
   );
 }

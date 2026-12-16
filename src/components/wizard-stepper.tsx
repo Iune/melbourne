@@ -96,7 +96,7 @@ export function WizardStepper() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Stop Generating?</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-sm/relaxed">
               Scoreboards are still being generated. Leaving this step stops the run and discards the images made so
               far.
             </DialogDescription>

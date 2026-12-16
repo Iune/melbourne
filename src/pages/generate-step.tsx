@@ -60,7 +60,7 @@ function GenerateContent({ contest: loadedContest }: { contest: ContestData }) {
 
       {state.error === null ? null : (
         <Alert variant="destructive">
-          <AlertDescription>{state.error}</AlertDescription>
+          <AlertDescription className="text-sm/relaxed">{state.error}</AlertDescription>
         </Alert>
       )}
 
@@ -77,7 +77,7 @@ function GenerateContent({ contest: loadedContest }: { contest: ContestData }) {
                       ? 'Ready to Download'
                       : 'Generating…'}
               </p>
-              <p aria-live="polite" className="text-xs text-muted-foreground">
+              <p aria-live="polite" className="text-sm text-muted-foreground">
                 {hasFailed
                   ? 'Something went wrong. Your settings are unchanged, so you can try again.'
                   : state.status === 'idle'

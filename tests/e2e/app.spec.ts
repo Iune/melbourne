@@ -56,7 +56,7 @@ test('links the format hint on the upload step to the Help page', async ({ page 
   await page.goto('/');
   await page.getByRole('link', { name: 'Help page' }).click();
 
-  await expect(page).toHaveURL(/#\/help$/);
+  await expect(page).toHaveURL(/#\/help#input-file-format$/);
   await expect(page.getByRole('heading', { name: 'Help' })).toBeVisible();
 });
 
@@ -176,7 +176,7 @@ async function openDesignStep(page: Page, workbookBuffer: ArrayBuffer): Promise<
   await page.goto('/');
   await pickContestWorkbook(page, workbookBuffer);
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByRole('heading', { name: 'Design Your Scoreboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Design Scoreboards' })).toBeVisible();
 }
 
 test('requires a contest title before the generate step', async ({ page }) => {
@@ -275,4 +275,12 @@ test('returns from the help page to the step the user left', async ({ page }) =>
   await page.getByRole('link', { name: 'Back to Generator' }).click();
 
   await expect(page.getByRole('heading', { name: 'Review Contest' })).toBeVisible();
+});
+
+test('opens the matching Help section from a hint on the design step', async ({ page }) => {
+  await openDesignStep(page, await createValidContestWorkbookBuffer());
+  await page.getByRole('link', { name: 'See Help for details.' }).first().click();
+
+  await expect(page).toHaveURL(/#\/help#flags$/);
+  await expect(page.getByRole('heading', { name: 'Flags', exact: true })).toBeInViewport();
 });

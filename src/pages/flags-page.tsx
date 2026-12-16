@@ -108,7 +108,7 @@ function FlagDetailsDialog({
           <>
             <DialogHeader>
               <DialogTitle className="break-words">{entry.details}</DialogTitle>
-              <DialogDescription>{entry.packName} flag set</DialogDescription>
+              <DialogDescription className="text-sm/relaxed">{entry.packName} flag set</DialogDescription>
             </DialogHeader>
             <div className="flex max-h-60 items-center justify-center rounded-md bg-muted/40 p-4">
               <img
@@ -213,7 +213,7 @@ export function FlagsPage() {
           return (
             <TabsContent key={packName} value={packName}>
               {matches.length === 0 ? (
-                <p className="rounded-lg border border-dashed p-8 text-center text-xs text-muted-foreground">
+                <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
                   No {packName} flags match “{query.trim()}”.
                 </p>
               ) : (

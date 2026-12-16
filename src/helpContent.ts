@@ -17,6 +17,8 @@ export type HelpRichText = HelpTextFragment[];
  */
 export interface HelpSection {
   body?: HelpRichText[];
+  /** The anchor other pages link to, such as `fonts` for `#/help#fonts`. */
+  id: string;
   items?: HelpRichText[];
   title: string;
   titleLevel: 1 | 2 | 3 | 4;
@@ -55,6 +57,7 @@ function link(label: string, href: string): HelpTextFragment {
  */
 export const HELP_SECTIONS: HelpSection[] = [
   {
+    id: 'input-file-format',
     title: 'Input File Format',
     titleLevel: 2,
     body: [
@@ -100,6 +103,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     ],
   },
   {
+    id: 'notes',
     title: 'Notes',
     titleLevel: 3,
     items: [
@@ -120,6 +124,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     ],
   },
   {
+    id: 'flags',
     title: 'Flags',
     titleLevel: 2,
     body: [
@@ -164,6 +169,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     ],
   },
   {
+    id: 'fonts',
     title: 'Fonts',
     titleLevel: 2,
     body: [
@@ -179,6 +185,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     ],
   },
   {
+    id: 'making-scoreboards',
     title: 'Making Scoreboards',
     titleLevel: 2,
     body: [[text('Melbourne walks you through four steps. Everything runs in your browser; nothing is uploaded.')]],

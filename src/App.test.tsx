@@ -47,6 +47,7 @@ describe('App shell', () => {
     const user = userEvent.setup();
 
     renderApp();
+    expect(screen.getByRole('link', { name: 'Help page' })).toHaveAttribute('href', '/help#input-file-format');
     await user.click(screen.getByRole('link', { name: 'Help page' }));
 
     expect(screen.getByRole('heading', { name: 'Help' })).toBeInTheDocument();

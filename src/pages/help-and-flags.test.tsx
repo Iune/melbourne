@@ -22,6 +22,29 @@ function renderAt(path: string) {
 }
 
 describe('Help page', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('scrolls to the section named in the link', () => {
+    const scrollIntoView = vi.fn();
+
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderAt('/help#fonts');
+
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('fonts'));
+  });
+
+  it('stays at the top when the link names no section', () => {
+    const scrollIntoView = vi.fn();
+
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderAt('/help');
+
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
   it('explains the file format, flags, fonts and steps, and links to the sample file', () => {
     renderAt('/help');
 

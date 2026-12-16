@@ -1,0 +1,64 @@
+name: Deploy
+
+# Publishes the production build to GitHub Pages once CI has passed on master (that is, after a pull request is merged
+# and every check, including the all-browser end-to-end suite, has succeeded). It can also be run by hand from the
+# Actions tab, which skips the wait. The site is served from a custom domain at its root, so Vite's default base path
+# of "/" is correct and the hash router needs no server-side fallback.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Let a running deployment finish rather than cancelling it halfway; a newer one waits its turn.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    # Only a CI run that passed on a push to master deploys; a pull request or a failed run never does.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Build exactly the commit that CI checked, even if master has moved on since.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # `pnpm build` type-checks first, so a build that does not compile never reaches the deploy job.
+      - run: pnpm build
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

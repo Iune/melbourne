@@ -68,6 +68,11 @@
 }
 
 @layer base {
+  /* Headings receive focus when the step changes; they are not interactive, so no ring is drawn. */
+  h1[tabindex='-1']:focus {
+    outline: none;
+  }
+
   * {
     @apply border-border outline-ring/50;
   }

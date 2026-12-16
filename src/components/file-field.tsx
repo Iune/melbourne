@@ -54,13 +54,12 @@ export function FileField({ accept, description, files, label, multiple = false,
           </Button>
         ) : null}
       </div>
-      <p className="text-xs/relaxed text-muted-foreground">
-        {files.length === 0
-          ? description
-          : files.length === 1
-            ? files[0].name
-            : `${String(files.length)} files selected`}
-      </p>
+      {files.length === 0 ? null : (
+        <p className="text-xs/relaxed font-medium break-all">
+          {files.length === 1 ? files[0].name : `${String(files.length)} files selected`}
+        </p>
+      )}
+      <p className="text-xs/relaxed text-muted-foreground">{description}</p>
     </div>
   );
 }

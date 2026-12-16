@@ -53,17 +53,18 @@ export function ColorField({ defaultValue, label, onChange, value }: ColorFieldP
             <ColorPickerInput withoutAlpha />
           </ColorPickerContent>
         </ColorPicker>
-        <Button
-          aria-label={`Reset ${label}`}
-          disabled={isDefault}
-          onClick={() => {
-            onChange(defaultValue);
-          }}
-          variant="outline"
-        >
-          <HugeiconsIcon aria-hidden icon={Undo02Icon} />
-          Reset
-        </Button>
+        {isDefault ? null : (
+          <Button
+            aria-label={`Reset ${label}`}
+            onClick={() => {
+              onChange(defaultValue);
+            }}
+            variant="outline"
+          >
+            <HugeiconsIcon aria-hidden icon={Undo02Icon} />
+            Reset
+          </Button>
+        )}
       </div>
     </div>
   );

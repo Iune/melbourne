@@ -42,7 +42,7 @@ export function WizardStepper() {
                   className={cn(
                     'flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
                     isCurrent && 'border-primary bg-primary text-primary-foreground',
-                    isComplete && 'border-border bg-muted text-foreground',
+                    isComplete && 'border-primary/60 bg-primary/15 text-primary',
                     !isCurrent && !isComplete && 'border-border text-muted-foreground',
                   )}
                 >
@@ -77,7 +77,9 @@ export function WizardStepper() {
                     {content}
                   </span>
                 )}
-                {isLast ? null : <span aria-hidden className="h-px min-w-4 flex-1 bg-border" />}
+                {isLast ? null : (
+                  <span aria-hidden className={cn('h-px min-w-4 flex-1', isComplete ? 'bg-primary/60' : 'bg-border')} />
+                )}
               </li>
             );
           })}

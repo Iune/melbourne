@@ -32,7 +32,11 @@ function RichText({ fragments }: { fragments: HelpRichText }) {
             );
           case 'link':
             return (
-              <a className="text-foreground underline underline-offset-2" href={fragment.href} key={key}>
+              <a
+                className="text-primary underline underline-offset-2 hover:text-primary/80"
+                href={fragment.href}
+                key={key}
+              >
                 {fragment.text}
               </a>
             );

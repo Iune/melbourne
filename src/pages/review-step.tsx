@@ -158,7 +158,7 @@ export function ReviewStep() {
         </div>
         <button
           aria-expanded={isCountNoteOpen}
-          className="w-fit text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground sm:hidden"
+          className="w-fit text-xs text-primary underline underline-offset-4 hover:text-primary/80 sm:hidden"
           onClick={() => {
             setIsCountNoteOpen((open) => !open);
           }}

@@ -69,7 +69,7 @@ export function UploadStep() {
         </h1>
         <p className="text-sm text-muted-foreground">
           Choose the Excel spreadsheet with your entries and votes. Not sure about the format? See the{' '}
-          <Link className="underline underline-offset-4 hover:text-foreground" to="/help">
+          <Link className="text-primary underline underline-offset-4 hover:text-primary/80" to="/help">
             Help page
           </Link>
           .

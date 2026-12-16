@@ -83,3 +83,20 @@ export async function createWorkbookBufferFromGrid(grid: string[][]): Promise<Ar
 
   return normalizeWorkbookBuffer(await workbook.xlsx.writeBuffer());
 }
+
+/**
+ * Builds a workbook from rows of raw ExcelJS cell values, so tests can use formulas, hyperlinks and rich text.
+ *
+ * @param rows The cell values, one array per row.
+ * @returns The workbook bytes, with the rows on a single worksheet.
+ */
+export async function createWorkbookBufferFromCells(rows: ExcelJS.CellValue[][]): Promise<ArrayBuffer> {
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Contest');
+
+  for (const row of rows) {
+    worksheet.addRow(row);
+  }
+
+  return normalizeWorkbookBuffer(await workbook.xlsx.writeBuffer());
+}

@@ -1,45 +1,15 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router';
-import type { ReactNode } from 'react';
+import { Navigate, Route, Routes } from 'react-router';
 
 import { AppHeader } from '@/components/app-header';
-import { WizardStepper } from '@/components/wizard-stepper';
 import { WizardProvider } from '@/features/wizard/WizardProvider';
-import { useWizard } from '@/features/wizard/wizardContext';
-import { getStepIndexForPath } from '@/features/wizard/wizardSteps';
-import { DesignStep } from '@/pages/design-step';
-import { GenerateStep } from '@/pages/generate-step';
 import { PlaceholderPage } from '@/pages/placeholder-page';
-import { ReviewStep } from '@/pages/review-step';
-import { UploadStep } from '@/pages/upload-step';
+import { WizardPage } from '@/pages/wizard-page';
 
 /**
- * Sends the user back to the first step when a later step is opened before a spreadsheet has been loaded.
+ * Renders the Melbourne app: the site header and the page for the current route.
  *
- * A `File` cannot survive a page refresh, so refreshing on a later step lands here and restarts at the upload step.
- *
- * @param props.children The step to show once a contest is loaded.
- */
-function RequireContest({ children }: { children: ReactNode }) {
-  const { contest } = useWizard();
-
-  return contest === null ? <Navigate replace to="/" /> : children;
-}
-
-/**
- * Renders the stepper above wizard steps and nothing above other pages such as Help and Flags.
- */
-function WizardChrome() {
-  const { pathname } = useLocation();
-
-  return getStepIndexForPath(pathname) === -1 ? null : (
-    <div className="mb-6">
-      <WizardStepper />
-    </div>
-  );
-}
-
-/**
- * Renders the Melbourne app: the site header, the wizard progress indicator and the page for the current route.
+ * The generator is the root route, with all four of its steps on one page. Help and Flags are separate pages that link
+ * back to it, and the wizard state is kept above the routes so a visit to either does not lose any progress.
  */
 export function App() {
   return (
@@ -47,33 +17,8 @@ export function App() {
       <div className="flex min-h-dvh flex-col">
         <AppHeader />
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-8">
-          <WizardChrome />
           <Routes>
-            <Route element={<UploadStep />} path="/" />
-            <Route
-              element={
-                <RequireContest>
-                  <ReviewStep />
-                </RequireContest>
-              }
-              path="/review"
-            />
-            <Route
-              element={
-                <RequireContest>
-                  <DesignStep />
-                </RequireContest>
-              }
-              path="/design"
-            />
-            <Route
-              element={
-                <RequireContest>
-                  <GenerateStep />
-                </RequireContest>
-              }
-              path="/generate"
-            />
+            <Route element={<WizardPage />} path="/" />
             <Route
               element={<PlaceholderPage description="How to prepare your spreadsheet." title="Help" />}
               path="/help"

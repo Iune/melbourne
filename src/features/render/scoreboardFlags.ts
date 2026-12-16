@@ -177,7 +177,7 @@ async function createResizedFlag(
   const image = CanvasKit.MakeImageFromEncoded(imageBytes);
 
   if (image === null) {
-    throw new Error(`Unable to decode bundled flag image: ${flagReference}`);
+    throw new Error(`Unable to decode flag image: ${flagReference}`);
   }
 
   try {

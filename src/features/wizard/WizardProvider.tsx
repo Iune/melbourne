@@ -1,10 +1,13 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 
 import { interpretContestGrid } from '../contest/contestParser';
 import type { ContestGrid } from '../contest/contestTypes';
 import { DEFAULT_DESIGN_SETTINGS, type DesignSettings } from '../design/designSettings';
 import { DEFAULT_VOTING_ORDER_OPTIONS, orderContest, type VotingOrderOptions } from '../contest/votingOrder';
+import { validateFlagReferences } from '../flags/flagValidation';
 import { WizardContext, type WizardContextValue } from './wizardContext';
+import { getFurthestReachableStepIndex, UPLOAD_STEP_INDEX } from './wizardSteps';
 
 /**
  * Holds the state shared by every step of the wizard for as long as the page stays open.
@@ -22,6 +25,11 @@ export function WizardProvider({ children }: { children: ReactNode }) {
   const [votingOrder, setVotingOrder] = useState<VotingOrderOptions>(DEFAULT_VOTING_ORDER_OPTIONS);
   const [design, setDesign] = useState<DesignSettings>(DEFAULT_DESIGN_SETTINGS);
 
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [lastStepIndex, setLastStepIndex] = useState(UPLOAD_STEP_INDEX);
+  const [isBusy, setIsBusy] = useState(false);
+
   const contest = useMemo(() => {
     if (grid === null) {
       return null;
@@ -31,6 +39,36 @@ export function WizardProvider({ children }: { children: ReactNode }) {
 
     return result.ok ? orderContest(result.contest, votingOrder) : null;
   }, [grid, hasCountColumn, votingOrder]);
+
+  const isDesignValid = useMemo(
+    () =>
+      contest !== null &&
+      design.title.trim() !== '' &&
+      validateFlagReferences(contest, design.customFlagFiles).length === 0,
+    [contest, design.customFlagFiles, design.title],
+  );
+  const furthestStepIndex = getFurthestReachableStepIndex({
+    hasContest: contest !== null,
+    hasVoters: contest !== null && contest.numVoters > 0,
+    isDesignValid,
+  });
+
+  // The step lives in the history entry's state, not in the URL, so Back and Forward move between steps while a
+  // reload (which loses the spreadsheet anyway) starts over. Visiting Help or Flags and returning to the generator
+  // without a step in the entry resumes the last step shown.
+  const requestedStep = (location.state as { step?: number } | null)?.step;
+  const stepIndex = Math.min(requestedStep ?? lastStepIndex, furthestStepIndex);
+
+  if (location.pathname === '/' && stepIndex !== lastStepIndex) {
+    setLastStepIndex(stepIndex);
+  }
+
+  const goToStep = useCallback(
+    (index: number) => {
+      void navigate('/', { state: { step: index } });
+    },
+    [navigate],
+  );
 
   const clearContest = useCallback(() => {
     setGrid(null);
@@ -81,10 +119,15 @@ export function WizardProvider({ children }: { children: ReactNode }) {
       contest,
       contestFile,
       design,
+      furthestStepIndex,
+      goToStep,
       hasCountColumn,
+      isBusy,
       rerollShuffle,
       setHasCountColumn,
+      setIsBusy,
       setLoadedContest,
+      stepIndex,
       updateDesign,
       updateVotingOrder,
       votingOrder,
@@ -94,10 +137,15 @@ export function WizardProvider({ children }: { children: ReactNode }) {
       contest,
       contestFile,
       design,
+      furthestStepIndex,
+      goToStep,
       hasCountColumn,
+      isBusy,
       rerollShuffle,
       setHasCountColumn,
+      setIsBusy,
       setLoadedContest,
+      stepIndex,
       updateDesign,
       updateVotingOrder,
       votingOrder,

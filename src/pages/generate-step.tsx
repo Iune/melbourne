@@ -1,5 +1,6 @@
 import { Download04Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
+import { useEffect } from 'react';
 
 import { StepFooter } from '@/components/step-footer';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -9,6 +10,7 @@ import { Progress } from '@/components/ui/progress';
 import { useScoreboardGeneration } from '@/features/export/useScoreboardGeneration';
 import type { ContestData } from '@/features/contest/contestTypes';
 import { getVoterLabel } from '@/features/contest/voterLabel';
+import { pluralize } from '@/lib/pluralize';
 import { useWizard } from '@/features/wizard/wizardContext';
 
 /**
@@ -29,9 +31,20 @@ export function GenerateStep() {
  * @param props The loaded contest in its final voting order.
  */
 function GenerateContent({ contest: loadedContest }: { contest: ContestData }) {
-  const { design } = useWizard();
+  const { design, setIsBusy } = useWizard();
   const { cancel, start, state } = useScoreboardGeneration(loadedContest, design);
   const isRunning = state.status === 'running';
+  const hasFailed = state.status === 'idle' && state.error !== null;
+
+  // Tell the stepper a run is in progress so leaving the step asks first.
+  useEffect(() => {
+    setIsBusy(isRunning);
+
+    return () => {
+      setIsBusy(false);
+    };
+  }, [isRunning, setIsBusy]);
+
   const percent = state.total === 0 ? 0 : Math.round((state.completed / state.total) * 100);
 
   return (
@@ -56,18 +69,22 @@ function GenerateContent({ contest: loadedContest }: { contest: ContestData }) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-sm font-medium">
-                {state.status === 'idle'
-                  ? 'Ready to Generate'
-                  : state.status === 'done'
-                    ? 'Ready to Download'
-                    : 'Generating…'}
+                {hasFailed
+                  ? 'Generation Failed'
+                  : state.status === 'idle'
+                    ? 'Ready to Generate'
+                    : state.status === 'done'
+                      ? 'Ready to Download'
+                      : 'Generating…'}
               </p>
               <p aria-live="polite" className="text-xs text-muted-foreground">
-                {state.status === 'idle'
-                  ? 'Your scoreboards will appear here as they are made.'
-                  : state.status === 'done'
-                    ? `Generated ${String(state.completed)} scoreboards.`
-                    : `Generated ${String(state.completed)} of ${String(state.total)}…`}
+                {hasFailed
+                  ? 'Something went wrong. Your settings are unchanged, so you can try again.'
+                  : state.status === 'idle'
+                    ? 'Your scoreboards will appear here as they are made.'
+                    : state.status === 'done'
+                      ? `Generated ${pluralize(state.completed, 'scoreboard')}.`
+                      : `Generated ${String(state.completed)} of ${String(state.total)}…`}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -77,7 +94,7 @@ function GenerateContent({ contest: loadedContest }: { contest: ContestData }) {
                     void start();
                   }}
                 >
-                  Generate Scoreboards
+                  {hasFailed ? 'Try Again' : 'Generate Scoreboards'}
                 </Button>
               ) : null}
               {isRunning ? (
@@ -141,7 +158,7 @@ function GenerateContent({ contest: loadedContest }: { contest: ContestData }) {
         </CardContent>
       </Card>
 
-      <StepFooter backDisabled={isRunning} backTo="/design" />
+      <StepFooter backDisabled={isRunning} />
     </section>
   );
 }

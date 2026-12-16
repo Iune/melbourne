@@ -1,17 +1,18 @@
 import { CheckmarkCircle02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 
 import { FileDropzone } from '@/components/file-dropzone';
 import { StepFooter } from '@/components/step-footer';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { loadContestFile } from '@/features/contest/contestFileLoader';
 import type { ContestParseError } from '@/features/contest/contestTypes';
+import { pluralize } from '@/lib/pluralize';
 import { useWizard } from '@/features/wizard/wizardContext';
+import { REVIEW_STEP_INDEX } from '@/features/wizard/wizardSteps';
 
 /**
  * Renders step 1 of the wizard, where the user provides the contest spreadsheet.
@@ -21,8 +22,7 @@ import { useWizard } from '@/features/wizard/wizardContext';
  * dropzone so the user can continue or replace it.
  */
 export function UploadStep() {
-  const navigate = useNavigate();
-  const { clearContest, contest, contestFile, setLoadedContest } = useWizard();
+  const { clearContest, contest, contestFile, goToStep, setLoadedContest } = useWizard();
   const [errors, setErrors] = useState<ContestParseError[]>([]);
   const [isReading, setIsReading] = useState(false);
 
@@ -38,7 +38,7 @@ export function UploadStep() {
 
       if (result.ok) {
         setLoadedContest(result.file, result.grid, result.hasCountColumn);
-        void navigate('/review');
+        goToStep(REVIEW_STEP_INDEX);
       } else {
         setErrors(result.errors);
       }
@@ -68,9 +68,9 @@ export function UploadStep() {
             <div className="flex items-center gap-3">
               <HugeiconsIcon aria-hidden className="size-6" icon={CheckmarkCircle02Icon} />
               <div>
-                <p className="font-medium">{contestFile.name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {contest.numEntries} entries · {contest.numVoters} voters
+                <p className="text-sm font-medium">{contestFile.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {pluralize(contest.numEntries, 'entry', 'entries')} · {pluralize(contest.numVoters, 'voter')}
                 </p>
               </div>
             </div>
@@ -93,25 +93,16 @@ export function UploadStep() {
         <Alert variant="destructive">
           <AlertTitle>We Couldn’t Use That File</AlertTitle>
           <AlertDescription>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Problem</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {errors.map((error) => (
-                  <TableRow key={error.message}>
-                    <TableCell className="whitespace-normal">{error.message}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <ul className="list-disc pl-4">
+              {errors.map((error) => (
+                <li key={error.message}>{error.message}</li>
+              ))}
+            </ul>
           </AlertDescription>
         </Alert>
       ) : null}
 
-      <StepFooter nextDisabled={contest === null} nextTo="/review" />
+      <StepFooter nextDisabled={contest === null} nextHint="Choose a spreadsheet to continue." />
     </section>
   );
 }

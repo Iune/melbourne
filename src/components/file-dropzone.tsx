@@ -62,10 +62,10 @@ export function FileDropzone({ accept, disabled = false, hint, inputLabel, onFil
         type="button"
       >
         <HugeiconsIcon aria-hidden className="size-10 text-muted-foreground" icon={CloudUploadIcon} />
-        <span className="text-base font-medium">
+        <span className="text-sm font-medium">
           {isDragging ? 'Drop to upload' : 'Drag and drop your file here, or click to browse'}
         </span>
-        <span className="text-sm text-muted-foreground">{hint}</span>
+        <span className="text-xs text-muted-foreground">{hint}</span>
       </button>
       <input
         accept={accept}

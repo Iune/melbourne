@@ -6,7 +6,7 @@ import { Link, NavLink } from 'react-router';
 import { cn } from '@/lib/utils';
 
 const LINK_CLASS =
-  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 outline-none';
+  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 outline-none';
 
 /**
  * Renders one navigation link with a leading icon.

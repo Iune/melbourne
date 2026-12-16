@@ -215,12 +215,7 @@ export function DesignStep() {
         </Alert>
       ) : null}
 
-      <StepFooter
-        backTo="/review"
-        nextDisabled={flagErrors.length > 0 || !hasTitle}
-        nextHint={nextHint}
-        nextTo="/generate"
-      />
+      <StepFooter nextDisabled={flagErrors.length > 0 || !hasTitle} nextHint={nextHint} />
     </section>
   );
 }

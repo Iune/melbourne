@@ -14,6 +14,16 @@ export interface WizardContextValue {
   contestFile: File | null;
   /** Whether the sheet is interpreted as having the optional Count column. */
   hasCountColumn: boolean;
+  /** The zero-based index of the step being shown. */
+  stepIndex: number;
+  /** The furthest step the user may open given what they have completed. */
+  furthestStepIndex: number;
+  /** Shows another step and adds a browser history entry, so Back and Forward move between steps. */
+  goToStep: (index: number) => void;
+  /** Whether work that would be lost by leaving the current step is in progress, such as generating scoreboards. */
+  isBusy: boolean;
+  /** Marks work as in progress so the stepper asks before leaving the step. */
+  setIsBusy: (busy: boolean) => void;
   /** The choices made on the Design step. */
   design: DesignSettings;
   /** The chosen voting order settings. */

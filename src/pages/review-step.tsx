@@ -19,6 +19,7 @@ import {
   type DqPlacement,
   type VotingOrderMode,
 } from '@/features/contest/votingOrder';
+import { pluralize } from '@/lib/pluralize';
 import { useWizard } from '@/features/wizard/wizardContext';
 
 const VOTING_ORDER_MODES: readonly { description: string; label: string; value: VotingOrderMode }[] = [
@@ -118,6 +119,7 @@ function ResultsTable({ contest }: { contest: ContestData }) {
 export function ReviewStep() {
   const { contest, hasCountColumn, rerollShuffle, setHasCountColumn, updateVotingOrder, votingOrder } = useWizard();
   const [countError, setCountError] = useState<string | null>(null);
+  const [isCountNoteOpen, setIsCountNoteOpen] = useState(false);
   const leadsAfter = useMemo(() => (contest === null ? null : winnerLeadsAfter(contest)), [contest]);
   const hasDqVoters = useMemo(() => contest !== null && findDisqualifyingVoters(contest).size > 0, [contest]);
 
@@ -131,7 +133,7 @@ export function ReviewStep() {
     <section aria-labelledby="review-heading" className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight" id="review-heading">
-          Review Results
+          Review Contest
         </h1>
         <p className="text-sm text-muted-foreground">
           Check that the spreadsheet was read correctly and choose the order the voters are read in.
@@ -151,10 +153,20 @@ export function ReviewStep() {
             <Label htmlFor="has-count-column">Spreadsheet Has a Count Column</Label>
           </div>
           <p className="text-xs/relaxed text-muted-foreground">
-            {contest.numEntries} entries · {contest.numVoters} voters
+            {pluralize(contest.numEntries, 'entry', 'entries')} · {pluralize(contest.numVoters, 'voter')}
           </p>
         </div>
-        <p className="text-xs/relaxed text-muted-foreground">
+        <button
+          aria-expanded={isCountNoteOpen}
+          className="w-fit text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground sm:hidden"
+          onClick={() => {
+            setIsCountNoteOpen((open) => !open);
+          }}
+          type="button"
+        >
+          {isCountNoteOpen ? 'Hide Details' : 'About This Guess'}
+        </button>
+        <p className={`text-xs/relaxed text-muted-foreground ${isCountNoteOpen ? '' : 'max-sm:hidden'}`}>
           The 7th column holds each entry’s number of voters, so voters start at column 8. We guessed this from your
           data; change it if the voters look wrong.
         </p>
@@ -265,7 +277,7 @@ export function ReviewStep() {
         </>
       )}
 
-      <StepFooter backTo="/" nextDisabled={contest.numVoters === 0} nextTo="/design" />
+      <StepFooter nextDisabled={contest.numVoters === 0} />
     </section>
   );
 }

@@ -1,9 +1,17 @@
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
 import { expect, test, type Page } from '@playwright/test';
 import JSZip from 'jszip';
 
 import { createTooFewColumnsWorkbookBuffer, createValidContestWorkbookBuffer } from '../../src/test/workbookBuilders';
+
+/**
+ * Resolves a path inside the repository's bundled fonts, independent of where the repository is checked out.
+ */
+function bundledFontPath(fileName: string): string {
+  return fileURLToPath(new URL(`../../src/assets/fonts/${fileName}`, import.meta.url));
+}
 
 const TINY_PNG_BYTES = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5WQAAAAASUVORK5CYII=',
@@ -32,7 +40,7 @@ test('loads the scaffolded app shell', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Help' })).toHaveAttribute('href', '#help');
   await expect(page.getByRole('link', { name: 'Flags' })).toHaveAttribute('href', '#flags');
   await expect(page.getByRole('heading', { name: 'Generate Scoreboards' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Switch to light mode' })).toBeVisible();
 });
 
 test('shows the bundled flags view from the navbar', async ({ page }) => {
@@ -53,19 +61,20 @@ test('shows the help view from the navbar', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'Help' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Input File Format' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Running the Program' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Generating Scoreboards' })).toBeVisible();
 });
 
 test('toggles the color scheme from the header control', async ({ page }) => {
   await page.goto('/');
 
+  // The app defaults to dark mode, so the toggle initially offers to switch to light mode.
   const colorSchemeToggle = page.getByRole('button', {
-    name: 'Switch to dark mode',
+    name: 'Switch to light mode',
   });
 
   await colorSchemeToggle.click();
 
-  await expect(page.getByRole('button', { name: 'Switch to light mode' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible();
 });
 
 test('enables generation after required fields are provided', async ({ page }) => {
@@ -154,8 +163,8 @@ test('generates successfully with uploaded custom fonts', async ({ page }) => {
   await page.goto('/');
   const workbookBuffer = await createValidContestWorkbookBuffer();
   const [baseFontBuffer, pointsFontBuffer] = await Promise.all([
-    readFile('/Users/aditya/Development/contests/melbourne-canvas/canvas/src/assets/fonts/ZillaSlab-Regular.otf'),
-    readFile('/Users/aditya/Development/contests/melbourne-canvas/canvas/src/assets/fonts/FiraSans-Regular.otf'),
+    readFile(bundledFontPath('ZillaSlab-Regular.otf')),
+    readFile(bundledFontPath('FiraSans-Regular.otf')),
   ]);
 
   await page.getByLabel('Contest Title').fill('Contest 1988');
